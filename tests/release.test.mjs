@@ -30,10 +30,12 @@ test('deployment files are isolated, allowlisted and never overwritten', t => {
   assert.match(read('release/shortcuts.js'), /https:\/\/example\.org/);
   assert.doesNotMatch(read('release/index.html'), /example\.com/);
   assert.deepEqual(readdirSync(join(dir, 'release')).sort(),
-    ['_headers', 'assets', 'index.html', 'main.css', 'main.js', 'portal.css', 'portal.js',
-      'scene.css', 'scene.js', 'shortcuts.css', 'shortcuts.js']);
+    ['_headers', 'assets', 'index.html', 'install.css', 'install.js', 'main.css', 'main.js',
+      'manifest.webmanifest', 'maps.css', 'maps.js', 'portal.css', 'portal.js',
+      'scene.css', 'scene.js', 'shortcuts.css', 'shortcuts.js', 'sw.js']);
   assert.deepEqual(readdirSync(join(dir, 'release/assets')).sort(),
-    ['harbour-day.webp', 'harbour.webp', 'hi.svg', 'icons.svg', 'naiwa.svg']);
+    ['harbour-day.webp', 'harbour.webp', 'hi.svg', 'icon-192.png', 'icon-512.png',
+      'icons.svg', 'naiwa.svg', 'world.svg']);
   const before = read('release/index.html');
   assert.notEqual(run('example.net', 'status.example.net').status, 0);
   assert.equal(read('release/index.html'), before);

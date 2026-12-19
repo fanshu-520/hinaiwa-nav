@@ -8,7 +8,7 @@ http://:8080 {
   root * /srv/navigation/current
   header {
     -Server
-    Content-Security-Policy "default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'none'; frame-src 'none'; frame-ancestors 'none'; worker-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests"
+    Content-Security-Policy "default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'none'; frame-src 'none'; frame-ancestors 'none'; worker-src 'self'; manifest-src 'self'; require-trusted-types-for 'script'; trusted-types naiwa-worker; upgrade-insecure-requests"
     Strict-Transport-Security "max-age=31536000"
     X-Content-Type-Options "nosniff"
     X-Frame-Options "DENY"
@@ -24,7 +24,7 @@ http://:8080 {
   @art path /assets/*
   @pages path / /index.html /blog/*
   @blog path /blog
-  @files path / /index.html /main.css /shortcuts.css /main.js /shortcuts.js /portal.css /portal.js /scene.css /scene.js /assets/harbour.webp /assets/harbour-day.webp /assets/naiwa.svg /assets/hi.svg /assets/icons.svg
+  @files path / /install.css /install.js /maps.css /maps.js /manifest.webmanifest /sw.js /assets/icon-192.png /assets/icon-512.png /assets/world.svg /index.html /main.css /shortcuts.css /main.js /shortcuts.js /portal.css /portal.js /scene.css /scene.js /assets/harbour.webp /assets/harbour-day.webp /assets/naiwa.svg /assets/hi.svg /assets/icons.svg
   @harbour path /harbour.json /network.json /atlas.json
   route {
     respond @write 405

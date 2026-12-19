@@ -33,57 +33,81 @@
 
 点右上角的风景按钮可收起导航，再点一次或按 Esc 恢复。暂停按钮控制动画，帆船声仅在点船时合成。页面隐藏或背景离开视口时停止绘制。开启系统减少动态效果时，页面默认静止。
 
-## 可选的访客统计
+### 地图、网络和离线使用
 
-本仓库提供前端和反向代理示例，统计服务独立部署。仅使用静态托管时，移除 Caddy 示例中的 `route /visitors.json` 区块即可。接口缺失、超时或数据无效时，页面会隐藏统计条，其他功能照常可用。
+| 功能 | 操作 |
+| --- | --- |
+| 旅行足迹 | 切换东亚和世界视图，点地点查看相关游记。站长可在 [maps.ts](src/maps.ts) 的 `trips` 中维护地点和文章路径。 |
+| 访客地图 | 按国家和地区看累计人次。累计满 3 人次才显示，地图标记采用地区参考点。 |
+| 我的网络 | 查看此次连接使用的 IPv4 或 IPv6、出口所在地区、ASN 和网络名称。地址默认遮住，可手动显示。使用代理时，结果可能是代理出口。 |
+| 安装到桌面 | 打开「探索 → 安装到桌面」，按浏览器提示操作。首次联网并成功缓存后，可离线查看首页和本机收藏。外站、博客与实时数据仍需要联网。 |
 
-- 通过同源 `GET /visitors.json` 返回 JSON 对象。`online`、`today`、`total` 均为非负整数。浏览器不发 Cookie，响应需禁止缓存。
-- 打开页面时只读。连续在前台停留 5 秒后，请求才携带 `X-Naiwa-Visit: 1`。之后每 30 秒更新一次，页面隐藏时停止。统计服务按最近 90 秒的有效请求判断在线。
-- 配套服务按香港时间、来源 IP、浏览器系列及主版本、系统类别去重。同一组合每天只累计一次。当天的去重摘要在次日轮换，累计值保留。不同站点使用各自的存储目录。
-- 使用 [Caddy 示例](deploy/Caddyfile.example) 时，按实际部署替换 Unix 套接字路径，确保代理有连接权限。只信任受控入口写入的客户端地址，过滤预取和自动化流量。
+## 本地预览与构建
 
-## 30 秒预览
-
-仓库提供已编译的 `dist/`。用 Python 3 启动本地预览。
+仓库提供已编译的 [dist](dist)。在仓库根目录运行以下命令并打开 [本地首页](http://127.0.0.1:8080/)。
 
 ```sh
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-打开 [本地首页](http://127.0.0.1:8080/)。预览使用示例域名，博客和探针要另外部署。Python 预览服务不加载生产安全响应头。
-
-## 配置自己的站点
-
-使用 Node.js 22 或更新版本。直接使用预编译页面时，只需执行最后一条命令。修改过 TypeScript 时按顺序执行全部命令。
+静态预览使用示例域名，不包含博客和 API，也不会自动应用生产安全响应头。开发使用 Node.js 22 或更新版本。可选的后端测试使用 Python 3 和标准库。
 
 ```sh
 npm ci --ignore-scripts
 npm run check
 npm run build
 npm test
+python3 -B -m unittest discover -s tests -p 'test_*.py'
 npm run site -- example.org status.example.org
 ```
 
-两个参数依次为首页域名和公开状态页域名。只填写域名，不带协议、端口或路径。首页的 `www` 子域保留给重定向。部署前请替换品牌和图像，或取得相应授权。
+直接使用预编译页面时，只需最后一条命令。两个参数依次为首页域名和公开状态页域名，不带协议、端口或路径。首页的 `www` 子域留给重定向。
 
-| 目录 | 用法 |
+[配置脚本](scripts/configure.mjs) 只将允许发布的文件写入 `release/`，保留 [src](src) 和 `dist/` 中的示例地址。脚本拒绝覆盖已有的 `release/`，再次生成前先把上次输出单独备份。
+
+## 部署
+
+### 静态站与博客
+
+1. 把 `release/` 中的文件放入新版本目录。按 [Caddy 示例](deploy/Caddyfile.example) 设置站点域名与根目录，或在托管平台应用 [等效响应头](dist/_headers)。示例监听回环地址，由外层 HTTPS 代理保留原始 Host。
+2. 若有博客，将博客构建输出放在同一版本的 `blog/` 下。按实际文件清单更新 [blog.caddy](deploy/blog.caddy)，包含 `/blog/rss.xml` 和 `/blog/archive/`。RSS 的文章链接应与首页规范域名同源，路径形如 `/blog/example-story/`，并提供标题和有效的发布日期。纯静态站可移除未接入的代理路由。
+3. 第三阶段的完整首页使用 `data-stage="3"`。检查静态文件清单包含地图、安装脚本与样式、图标、`/manifest.webmanifest` 和 `/sw.js`。更新离线资源时，同步修改 [首页](dist/index.html) 的版本参数和 [服务工作线程](dist/sw.js) 的 `revision`。
+4. 在配置目录执行 `caddy validate --config /path/to/Caddyfile --adapter caddyfile`，验证后再切换 `current` 软链接并启用匹配的配置。示例关闭了 Caddy 管理接口，配置变更需由进程管理器重新启动服务。只改静态文件时无须替换服务配置。
+
+### 可选的同源数据服务
+
+[harbour.py](deploy/harbour.py) 通过私有 Unix 套接字提供以下接口。站点可按需启用，由 Caddy 仅代理对应的路径。
+
+| 路径 | 数据来源和缺失时的行为 |
 | --- | --- |
-| [src](src) | 修改时钟、夜景与收藏功能的 TypeScript 源码 |
-| [dist](dist) | 版本控制中的静态模板，保留示例地址 |
-| `release/` | 本地生成的站点，仅含允许发布的文件，已从 Git 排除 |
-| [deploy](deploy) | Caddy、systemd 和博客静态路由示例 |
+| `/harbour.json` | 从本地公开探针快照提取节点总数、在线数和时间。后台约每 10 分钟向香港天文台读取一次天气，超过 45 分钟的观测会失效。两部分可独立返回 `null`。前台页面约每分钟更新一次。 |
+| `/network.json` | 点「我的网络」时才读取本次连接的出口资料。ASN 在本地 SQLite 中查询。缺少数据库时，地址和协议仍可用。 |
+| `/atlas.json` | 返回起算日期和累计满 3 人次的国家或地区。普通读取不会新增访客。记录规则见 [安全说明](SECURITY.md)。 |
 
-**旧版升级**　现在先编译，再配置域名。配置脚本只生成 `release/`，不会把真实地址写回源码或 `dist/`。重新生成前先把已有的 `release/` 移到单独的备份目录。发布脚本若原先读取 `dist/`，请改为读取 `release/`。
+在 Linux 上可按 [systemd 单元](deploy/naiwa-harbour.service) 部署。
 
-## 部署与回滚
+1. 将服务脚本放到单元的 `ExecStart` 路径，默认是 `/opt/hinaiwa-nav/harbour/harbour.py`。脚本由管理员维护，服务以非特权身份运行。为服务和反向代理准备共用的套接字组（示例为 `nav-visits`）。若使用 [静态服务单元](deploy/navigation.service.example)，可在其 `[Service]` 段加入 `SupplementaryGroups=nav-visits`。
+2. 安装该单元后执行 `systemctl daemon-reload` 和 `systemctl enable --now naiwa-harbour.service`。systemd 管理运行与状态目录。确认代理账户可连接 `/run/naiwa-harbour/harbour.sock`，服务账户可读取公开探针快照，状态目录仅供服务访问。
+3. 探针发布者独立生成 `/run/naiwa-public/live.json`。`now` 是 Unix 毫秒时间戳，`nodes` 是非空数组，各项的 `on` 是布尔值。与服务时间相差超过 18 秒的快照不参与统计。配置首页的探针链接不会自动创建快照。
+4. 若需要网络名称，运行 [索引构建脚本](deploy/build-asn.py)。有目标目录写权限的维护账户可用以下任一方式更新。第一种下载整份 IPtoASN 数据，第二种从本地 TSV 或 gzip 文件读取。
 
-1. 只上传 `release/` 中的文件到一个新版本目录。用 [Caddy 示例](deploy/Caddyfile.example) 时，在仓库外设置真实域名、回环端口和站点根目录。普通静态托管平台需要支持 `_headers` 或另行配置同等响应头。
-2. 如需博客，将博客构建输出复制到该版本的 `blog/` 下，使用本次生成的文件清单替换 [blog.caddy](deploy/blog.caddy)。不使用博客时，可移除 `dist/index.html` 中的博客入口并重新生成站点。
-3. 先用 `caddy validate --config /path/to/Caddyfile --adapter caddyfile` 检查配置，再切换 `current` 软链接。示例只监听回环，外层 HTTPS 代理需要保留 Host。静态服务账户仅需读取站点文件。
-4. 升级时请把 `/assets/harbour-day.webp` 加入 Caddy 静态文件白名单。验证时钟、主题切换、风景模式、外链和收藏，核对安全响应头。需要回滚时恢复旧版目录与匹配的 Caddy 配置。GitHub 提交不会触发线上部署。
+```sh
+python3 -I -B deploy/build-asn.py --output /var/lib/naiwa-harbour/asn.sqlite3
+python3 -I -B deploy/build-asn.py --input /path/to/ip2asn-combined.tsv.gz --output /var/lib/naiwa-harbour/asn.sqlite3
+```
 
-运行 `npm test` 可离线检查域名限制、发布隔离和响应头一致性。更多说明见 [SECURITY.md](SECURITY.md)。
+构建器完成校验后才替换旧索引。服务只读该文件，更新周期由维护者决定。出口网络与访客地图依赖可信入口提供的客户端地址和国家码，接入前请核对 [代理配置](SECURITY.md#代理与服务)。
+
+### 可选的页脚统计
+
+`/visitors.json` 由另一项服务提供，仓库仅包含前端和反向代理示例。返回的 `online`、`today`、`total` 均应是非负整数。打开页面先读取，连续可见 5 秒后才发送计数请求，随后每 30 秒更新，页面隐藏时暂停。接口不可用时自动隐藏统计条。
+
+原配套服务以最近 90 秒的有效请求估算在线人数，按香港日期、来源 IP、浏览器系列及主版本和系统类别做每日去重。访客地图另行统计，两处数字可能不同。部署时核对套接字路径和各站点的存储目录。
+
+### 验收与回滚
+
+检查首页三个入口、搜索、收藏导入预览、天气、探针、RSS 与地图。确认断网可重开已缓存的首页，失效数据不会被显示成节点离线。回滚时恢复上一个版本目录和相应的代理配置。若需要更新浏览器里的离线副本，随回滚版本重新发布对应的 `sw.js`。GitHub 提交不会自动更新服务器。
 
 ## 许可
 
-原创代码使用 [MIT](LICENSE)。站名、美术、图标和第三方工具的授权范围见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+原创代码按 [MIT](LICENSE) 发布。美术、品牌、地图、气象和网络数据的来源及使用范围见 [第三方说明](THIRD_PARTY_NOTICES.md)。

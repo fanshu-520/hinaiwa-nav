@@ -29,6 +29,8 @@ if (existsSync(output)) throw new Error('release/ 已存在。请先移动上次
 const files = [
   'index.html', '_headers', 'main.css', 'shortcuts.css', 'main.js', 'shortcuts.js',
   'scene.js', 'scene.css', 'portal.js', 'portal.css',
+  'maps.js', 'maps.css', 'install.js', 'install.css', 'sw.js', 'manifest.webmanifest',
+  'assets/icon-192.png', 'assets/icon-512.png', 'assets/world.svg',
   'assets/harbour.webp', 'assets/harbour-day.webp', 'assets/naiwa.svg', 'assets/hi.svg', 'assets/icons.svg'
 ];
 for (const dir of ['dist', 'dist/assets']) {
