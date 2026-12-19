@@ -57,17 +57,30 @@
         button.title = [...new Set(['我的网络', name, family].filter(Boolean))].join(' · ');
         button.setAttribute('aria-label', button.title + '，查看连接详情');
     }
-    let generation = 0, due = 0;
+    let generation = 0, timer = 0, away = false;
+    let due = 0;
+    function schedule() {
+        window.clearTimeout(timer);
+        if (document.hidden || away || due === null)
+            return;
+        const remaining = due - Date.now();
+        if (remaining <= 0)
+            void update();
+        else
+            timer = window.setTimeout(update, remaining);
+    }
     async function update() {
+        window.clearTimeout(timer);
         const ticket = ++generation;
-        if (document.hidden) {
+        if (document.hidden || away) {
             due = 0;
             return;
         }
-        due = Date.now() + 60000;
+        due = null;
+        let delay = 60000;
         try {
             const response = await fetch('/network.json', { mode: 'same-origin', credentials: 'omit', cache: 'no-store',
-                headers: { 'X-Naiwa-Network': '1' }, redirect: 'error', signal: AbortSignal.timeout(6000) });
+                headers: { 'X-Naiwa-Network': 'summary' }, redirect: 'error', signal: AbortSignal.timeout(6000) });
             if (!response.ok)
                 throw new Error();
             const data = await response.json();
@@ -76,19 +89,34 @@
             if (data?.version !== 4 && data?.version !== 6)
                 throw new Error();
             show(shortName(data.operator, data.asn), 'IPv' + data.version);
-            due = Date.now() + 300000;
+            delay = 300000;
         }
         catch {
             if (ticket === generation)
                 show();
         }
+        finally {
+            if (ticket === generation) {
+                due = Date.now() + delay;
+                schedule();
+            }
+        }
     }
-    window.addEventListener('offline', () => { generation++; due = 0; show(); });
+    window.addEventListener('offline', () => {
+        generation++;
+        show();
+        due = Date.now() + 60000;
+        schedule();
+    });
     window.addEventListener('online', () => { void update(); });
-    window.addEventListener('pageshow', event => { if (event.persisted)
-        void update(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() >= due)
-        void update(); });
+    window.addEventListener('pagehide', () => { away = true; generation++; window.clearTimeout(timer); });
+    window.addEventListener('pageshow', event => {
+        if (away || event.persisted) {
+            away = false;
+            void update();
+        }
+    });
+    document.addEventListener('visibilitychange', schedule);
     show();
     void update();
 })();

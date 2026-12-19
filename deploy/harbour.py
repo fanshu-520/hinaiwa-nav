@@ -22,7 +22,7 @@ ASN_DATABASE = "file:/var/lib/naiwa-harbour/asn.sqlite3?mode=ro"
 WEATHER_HOST = "data.weather.gov.hk"
 WEATHER_PATH = "/weatherAPI/opendata/weather.php?dataType=rhrread&lang=en"
 PROBE_MS = 18_000  # Same cutoff used by the public probe dashboard.
-WEATHER_MS = 45 * 60_000
+WEATHER_MS = 90 * 60_000
 MAX_BYTES = 1024 * 1024
 
 
@@ -163,11 +163,13 @@ def country_code(headers):
     return country if re.fullmatch("[A-Z]{2}", country) else "XX"
 
 
-def public_network(headers):
+def public_network(headers, *, summary=False):
     address = public_address(headers)
     if address is None:
         return None
     asn, operator = lookup_asn(address)
+    if summary:
+        return {"version": address.version, "asn": asn, "operator": operator}
     return {"ip": str(address), "version": address.version, "country": country_code(headers),
             "asn": asn, "operator": operator}
 
@@ -272,10 +274,11 @@ class Handler(BaseHTTPRequestHandler):
             now = now_ms()
             return self.send_json({"probe": probe_snapshot(now), "weather": weather.snapshot(now)})
         if self.path == "/network.json":
+            mode = single_header(self.headers, "X-Naiwa-Network")
             if (single_header(self.headers, "Sec-Fetch-Site") != "same-origin"
-                    or single_header(self.headers, "X-Naiwa-Network") != "1"):
+                    or mode not in ("1", "summary")):
                 return self.send_error(403)
-            data = public_network(self.headers)
+            data = public_network(self.headers, summary=mode == "summary")
             if data is None:
                 return self.send_error(503)
             return self.send_json(data)

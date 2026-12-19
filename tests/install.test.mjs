@@ -66,6 +66,14 @@ function worker() {
   };
 }
 
+test('both hosting examples set a manifest MIME and revalidate the offline script', () => {
+  const config = readFileSync(new URL('../deploy/Caddyfile.example', import.meta.url),'utf8');
+  assert.ok(config.includes('header /manifest.webmanifest >Content-Type "application/manifest+json"'));
+  assert.ok(config.includes('header /sw.js >Cache-Control "no-cache"'));
+  assert.match(dist('_headers'), /\/manifest\.webmanifest\s+Content-Type: application\/manifest\+json/);
+  assert.match(dist('_headers'), /\/sw\.js\s+Cache-Control: no-cache/);
+});
+
 test('only an anonymous static shell is precached and older app caches retire alone', async () => {
   const sw = worker();
   await sw.install();
@@ -92,7 +100,7 @@ test('offline fallback covers home and scripts only, always prefers remote respo
   assert.equal(await sw.request('/'), 'online');
   sw.offline();
   for (const home of ['/', '/index.html']) assert.equal(await sw.request(home), 'offline ' + origin + '/');
-  assert.match(await sw.request('/main.js?v=harbour-4', 'same-origin'), /offline .*main\.js/);
+  assert.match(await sw.request('/main.js?v=harbour-5', 'same-origin'), /offline .*main\.js/);
   assert.match(await sw.request('/assets/world.svg', 'same-origin'), /offline .*world\.svg/);
   for (const path of ['/blog/', '/blog/rss.xml', '/visitors.json', '/atlas.json', '/ip.json', '/sw.js',
     '/local-weather.json', '/harbour.json', '/network.json',

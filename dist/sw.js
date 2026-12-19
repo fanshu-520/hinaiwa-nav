@@ -3,7 +3,7 @@
 // Cache only the public home shell on install, never a live request from a visitor.
 // Change the revision together with the shell's ?v= suffix when shipping an update.
 const prefix = 'naiwa-home-';
-const revision = 'harbour-4';
+const revision = 'harbour-5';
 const cacheName = prefix + revision;
 const home = new Set(['/', '/index.html']);
 const files = new Set([

@@ -106,6 +106,21 @@ class HandlerTests(unittest.TestCase):
         self.assertEqual(call("/missing")[0], 404)
         self.assertEqual(call("/harbour.json?anything")[0], 404)
 
+    def test_weather_uses_observation_time_through_ninety_minutes(self):
+        sample = h.parse_weather(weather_data())
+        cutoff = STAMP + 90 * 60_000
+        with patch.object(h, "fetch_weather", return_value=sample):
+            for now in [STAMP + 46 * 60_000, cutoff]:
+                with patch.object(h, "now_ms", return_value=now):
+                    h.weather.latest = None
+                    h.weather.refresh()
+                    self.assertEqual(call()[1]["weather"], {"condition": "rain", "temp": 15, "at": STAMP})
+            with patch.object(h, "now_ms", return_value=cutoff + 1):
+                self.assertIsNone(call()[1]["weather"])
+                h.weather.latest = None
+                h.weather.refresh()
+                self.assertIsNone(h.weather.latest)
+
     def test_probe_only_returns_counts_and_never_turns_failure_into_offline(self):
         self.assertEqual(call(), (200, {"probe": None, "weather": None}))
         record = h.parse_weather(weather_data())
@@ -139,6 +154,26 @@ class HandlerTests(unittest.TestCase):
         self.assertEqual(reply, (200, {"ip": "1.0.0.1", "version": 4, "country": "XX",
                                        "asn": None, "operator": None}))
         self.assertFalse(self.db.exists())
+
+    def test_network_summary_requires_one_same_origin_mode_and_omits_address_and_country(self):
+        origin, mode = "Sec-Fetch-Site: same-origin", "X-Naiwa-Network: summary"
+        ip = "CF-Connecting-IP: 1.1.1.1"
+        for headers in [[mode], ["Sec-Fetch-Site: cross-site", mode], [origin, origin, mode],
+                        [origin, mode, mode], [*self.network, mode], [origin, "X-Naiwa-Network: other"]]:
+            self.assertEqual(call("/network.json", headers=headers + [ip])[0], 403)
+        for values in [[], [ip, ip], ["CF-Connecting-IP: 10.0.0.1"]]:
+            self.assertEqual(call("/network.json", headers=[origin, mode, *values])[0], 503)
+        self.assertEqual(call("/network.json", headers=[origin, mode, ip]),
+                         (200, {"version": 4, "asn": None, "operator": None}))
+        with patch.object(h, "lookup_asn", return_value=(64512, "Example")):
+            for address in ["1.1.1.1", "2606:4700:4700::1111"]:
+                headers = [origin, mode, "CF-Connecting-IP: " + address, "CF-IPCountry: HK"]
+                status, summary = call("/network.json", headers=headers)
+                self.assertEqual(status, 200)
+                self.assertEqual(summary, {"version": ipaddress.ip_address(address).version,
+                                           "asn": 64512, "operator": "Example"})
+                self.assertNotIn(address, json.dumps(summary))
+                self.assertEqual(call("/network.json", method="HEAD", headers=headers), (200, None))
 
     @staticmethod
     def atlas_call(ip="1.1.1.1", country="HK", agent="Mozilla/5.0", origin="same-origin",
