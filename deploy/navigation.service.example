@@ -1,0 +1,43 @@
+[Unit]
+Description=Hi Naiwa static navigation
+After=network.target
+
+[Service]
+Type=exec
+DynamicUser=yes
+User=navigation
+WorkingDirectory=/opt/navigation
+ExecStart=/opt/navigation/caddy run --config /opt/navigation/Caddyfile --adapter caddyfile
+Restart=on-failure
+RestartSec=3s
+Environment=HOME=/tmp
+Environment=GOMAXPROCS=2
+Environment=GOMEMLIMIT=96MiB
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryDenyWriteExecute=true
+IPAddressDeny=any
+IPAddressAllow=localhost
+ReadOnlyPaths=/srv/navigation
+MemoryMax=160M
+TasksMax=64
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
