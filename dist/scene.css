@@ -1,0 +1,47 @@
+/* Additional light at sunrise and sunset stays behind the interactive canvas. */
+#view::before,#view::after{content:"";position:absolute;inset:0;pointer-events:none}
+[data-period="dawn"] #view::before{
+  background:radial-gradient(ellipse 58% 33% at 68% 43%,#fff0acbb,transparent 77%),
+    linear-gradient(#887bb59e,#ff95b582 27%,#ffad6999 44%,#ff93763d 66%,transparent 83%);
+}
+[data-period="dusk"] #view::before{
+  background:radial-gradient(ellipse 38% 35% at 72% 43%,#ffb75988,transparent 78%),
+    linear-gradient(#6d328e8f,#f14c6466 32%,#ff932c66 47%,#fa4f3d22 73%,transparent);
+}
+[data-sky="cloudy"] #view::after{background:linear-gradient(#35497247,transparent 65%)}
+[data-sky="fog"] #view::after{background:linear-gradient(transparent,#c6d4e394 49%,transparent 78%)}
+[data-sky="rain"] #view::after,[data-sky="thunder"] #view::after{
+  background:linear-gradient(#2d386880,#354f7641 55%,transparent 87%);
+}
+.harbour-actions{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.harbour-actions button{
+  position:absolute;pointer-events:auto;background:transparent;border-radius:46%;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;
+}
+.harbour-actions button:focus-visible{outline:3px dashed #fff4b0;box-shadow:0 0 0 7px #2c275fb8}
+[data-theme="light"] .naiwa-moon{display:none}
+.naiwa-speech,.naiwa-celebration{
+  position:absolute;z-index:1;pointer-events:none;translate:-50% -100%;top:var(--above);
+  border:2px solid #382c51;box-shadow:0 3px #25173e77;
+  background:#fff8e5;color:#322444;text-shadow:none;
+  font-size:.94rem;font-weight:650;text-align:center;line-height:1.5;
+  width:max-content;max-width:min(17.5rem,calc(100% - 1.5rem));
+  padding:.62rem .92rem;border-radius:.94rem;
+}
+.naiwa-speech::after{
+  content:"";position:absolute;bottom:-9px;
+  left:clamp(22px,calc(50% + var(--tip,0px)),100% - 22px);
+  width:12px;height:12px;border:solid #382c51;border-width:0 2px 2px 0;
+  translate:-50% 0;rotate:45deg;background:#fff8e5;
+}
+.naiwa-celebration{font-size:.875rem;color:#6d213f;background:#ffe6ac;padding:.45rem .7rem}
+.naiwa-speech:empty,.naiwa-celebration:empty,.naiwa-speech:not(:empty) + .naiwa-celebration,
+.quiet .naiwa-celebration{display:none}
+/* On phones the search controls sit immediately above the frog. */
+@media(max-width:800px),(max-aspect-ratio:1/1){
+  .page:not(.quiet) :is(.naiwa-speech,.naiwa-celebration){top:var(--chin);translate:-50% 0}
+  .page:not(.quiet) .naiwa-speech::after{bottom:auto;top:-9px;rotate:225deg}
+}
+@media(max-width:520px){
+ .naiwa-speech{font-size:.875rem;padding:.4rem .68rem}
+}

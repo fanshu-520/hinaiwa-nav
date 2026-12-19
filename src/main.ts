@@ -1,8 +1,11 @@
 (() => {
   // Loaded synchronously in <head> to choose the palette before CSS and background images.
   const key = 'hinaiwa-theme';
-  type Preference = 'auto' | 'light' | 'dark';
+  // Keep the palette key shared with the blog. Dawn and dusk are nav-only variations.
+  const variant = 'naiwa:twilight';
+  type Preference = 'auto' | 'light' | 'dark' | 'dawn' | 'dusk';
   const root = document.documentElement;
+  const extended = root.dataset.stage !== '1' && typeof naiwaSolarPeriod === 'function';
   const tint = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!;
   let preference: Preference = 'auto';
   let timer: number | undefined;
@@ -12,9 +15,12 @@
 
   function apply(): void {
     const now = new Date();
-    const hour = now.getHours();
-    const light = preference === 'auto' ? hour >= 7 && hour < 19 : preference === 'light';
+    const period = preference !== 'auto' ? preference :
+      extended ? naiwaSolarPeriod(now).period :
+        now.getHours() >= 7 && now.getHours() < 19 ? 'light' : 'dark';
+    const light = period === 'light' || period === 'dawn';
     const theme = light ? 'light' : 'dark';
+    if (root.dataset.period !== period) root.dataset.period = period;
     if (root.dataset.theme !== theme) {
       root.dataset.theme = theme;
       tint.content = light ? '#e4f3ff' : '#1e2685';
@@ -24,7 +30,7 @@
       toggle.setAttribute('aria-label', toggle.title);
       choice.value = preference;
     }
-    // Recheck on local minute boundaries, also covering changes of device time zone.
+    // Recheck at minute boundaries, including Hong Kong midnight.
     clearTimeout(timer);
     if (preference === 'auto' && !document.hidden) {
       timer = window.setTimeout(apply, 60000 - now.getSeconds() * 1000 - now.getMilliseconds());
@@ -34,16 +40,20 @@
     if (!memoryOnly) {
       try {
         const stored = localStorage.getItem(key);
-        preference = stored === 'light' || stored === 'dark' ? stored : 'auto';
+        const extra = extended ? localStorage.getItem(variant) : null;
+        preference = stored === 'light' ? extra === 'dawn' ? 'dawn' : 'light' :
+          stored === 'dark' ? extra === 'dusk' ? 'dusk' : 'dark' : 'auto';
       } catch { memoryOnly = true; }
     }
     apply();
   }
   function choose(value: string): void {
-    preference = value === 'light' || value === 'dark' ? value : 'auto';
+    preference = value === 'light' || value === 'dark' || value === 'dawn' || value === 'dusk' ? value : 'auto';
     try {
+      if (preference === 'dawn' || preference === 'dusk') localStorage.setItem(variant, preference);
+      else localStorage.removeItem(variant);
       if (preference === 'auto') localStorage.removeItem(key);
-      else localStorage.setItem(key, preference);
+      else localStorage.setItem(key, preference === 'dawn' ? 'light' : preference === 'dusk' ? 'dark' : preference);
       memoryOnly = false;
     } catch { memoryOnly = true; }
     apply();
@@ -52,13 +62,22 @@
   document.addEventListener('DOMContentLoaded', () => {
     toggle = document.querySelector<HTMLButtonElement>('#theme-toggle')!;
     choice = document.querySelector<HTMLSelectElement>('#theme-choice')!;
+    if (!extended && choice.options) {
+      for (const option of [...choice.options]) {
+        if (option.value === 'auto') option.textContent = '自动（07:00–19:00 亮色）';
+        if (option.value === 'dawn' || option.value === 'dusk') option.remove();
+      }
+      const note = '主题设置（按设备当地时间）';
+      choice.setAttribute('aria-label', note);
+      if (choice.parentElement) choice.parentElement.title = note;
+    }
     toggle.addEventListener('click', () => choose(root.dataset.theme === 'light' ? 'dark' : 'light'));
     choice.addEventListener('change', () => choose(choice!.value));
     apply();
     document.querySelector<HTMLElement>('.theme-control')!.hidden = false;
   });
   window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) restore();
+    if (event.key === key || event.key === variant || event.key === null) restore();
   });
   window.addEventListener('pageshow', restore);
   document.addEventListener('visibilitychange', restore);
@@ -113,9 +132,24 @@ function startVisitors(): void {
   const format = new Intl.NumberFormat('zh-CN');
   let timer: number | undefined;
   let request: AbortController | undefined;
+  let atlasSent = false;
+
+  // Independent of the recurring presence heartbeat. Only once after five
+  // continuously visible seconds; a blocked atlas never hides the visitor strip.
+  async function recordAtlas(): Promise<void> {
+    if (atlasSent || !(Number(document.documentElement?.dataset?.stage) >= 3)) return;
+    atlasSent = true;
+    try {
+      await fetch('/atlas.json', {
+        credentials: 'omit', cache: 'no-store', mode: 'same-origin', redirect: 'error',
+        headers: {'X-Naiwa-Atlas': '1'}, signal: AbortSignal.timeout(4000)
+      });
+    } catch { /* The map can still be opened for a fresh, read-only request. */ }
+  }
 
   async function refresh(count: boolean): Promise<void> {
     if (document.visibilityState !== 'visible') return;
+    if (count) void recordAtlas();
     timer = window.setTimeout(() => refresh(true), count ? 30000 : 5000);
     request?.abort();
     const controller = request = new AbortController();
@@ -212,6 +246,7 @@ function startHarbour(canvas: HTMLCanvasElement, background: HTMLElement, button
   const key = 'naiwa:still';
   const sky = createSky(ctx);
   const waterfront = createWaterfront(ctx);
+  const stage = typeof createNaiwaScene === 'function' ? createNaiwaScene(ctx, background) : null;
   let stopped = reduced.matches, visible = false, frame = 0;
   let last = -1, next = 0, seconds = 0, interval = 1000 / 30;
   let width = 0, height = 0, left = 0, top = 0, scale = 1;
@@ -230,6 +265,7 @@ function startHarbour(canvas: HTMLCanvasElement, background: HTMLElement, button
     canvas.height = Math.round(height * dpr);
     ctx!.setTransform(scale * dpr, 0, 0, scale * dpr, left * dpr, top * dpr);
     ctx!.imageSmoothingEnabled = false;
+    stage?.fit(width, height, left, top, scale);
     interval = 1000 / (width < 720 ? 24 : 30);
   }
   function clear() {
@@ -247,8 +283,9 @@ function startHarbour(canvas: HTMLCanvasElement, background: HTMLElement, button
     sky(seconds, day);
     ctx!.restore();
     ctx!.save();
-    waterfront(seconds, day);
+    waterfront(seconds, day, stage?.wheel(seconds));
     ctx!.restore();
+    stage?.paint(seconds, day);
   }
   function schedule() {
     cancelAnimationFrame(frame);
@@ -256,13 +293,14 @@ function startHarbour(canvas: HTMLCanvasElement, background: HTMLElement, button
     next = 0;
     clear();
     root.classList.toggle('still', stopped);
+    stage?.pause(stopped);
     button.title = stopped ? '开启动效' : '暂停动效';
     button.setAttribute('aria-label', button.title);
     if (!stopped && visible && !document.hidden) frame = requestAnimationFrame(paint);
   }
   new ResizeObserver(fit).observe(background);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); }).observe(canvas);
-  new MutationObserver(schedule).observe(root, {attributeFilter: ['data-theme']});
+  new MutationObserver(schedule).observe(root, {attributeFilter: ['data-theme', 'data-period']});
   document.addEventListener('visibilitychange', schedule);
   reduced.addEventListener('change', () => {
     stopped = reduced.matches;
@@ -418,7 +456,7 @@ function createSky(ctx: CanvasRenderingContext2D): (t: number, day: boolean) => 
 }
 
 // Landmarks are anchored to the original 1672 × 941 harbour painting.
-function createWaterfront(ctx: CanvasRenderingContext2D): (t: number, day: boolean) => void {
+function createWaterfront(ctx: CanvasRenderingContext2D): (t: number, day: boolean, extra?: number) => void {
   let seed = 41;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const colors = ['#ffb46f', '#ff90b6', '#ffe7a5', '#8fdfff', '#ddd1ff'];
@@ -485,7 +523,7 @@ function createWaterfront(ctx: CanvasRenderingContext2D): (t: number, day: boole
     if (!day) glint(-15,-26,3,fade,'#ff9b51');
     ctx.restore();
   }
-  return (t, day) => {
+  return (t, day, extra = 0) => {
     if (!day) {
       for (const w of windows) {
         const lit = Math.sin(t * w.speed + w.phase);
@@ -501,7 +539,7 @@ function createWaterfront(ctx: CanvasRenderingContext2D): (t: number, day: boole
     }
     // The observation wheel carries twelve tiny cabins around a fixed hub.
     for (let i = 0; i < 12; i++) {
-      const a = i * Math.PI / 6 + t * .155;
+      const a = i * Math.PI / 6 + t * .155 + extra;
       const x = 1029 + 23.5 * Math.cos(a), y = 546 + 23.5 * Math.sin(a);
       ctx.fillStyle = day ? '#c74462' : (i % 2 ? '#ff75ae' : '#fff0bb');
       ctx.globalAlpha = .93;

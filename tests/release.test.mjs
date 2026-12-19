@@ -30,7 +30,8 @@ test('deployment files are isolated, allowlisted and never overwritten', t => {
   assert.match(read('release/shortcuts.js'), /https:\/\/example\.org/);
   assert.doesNotMatch(read('release/index.html'), /example\.com/);
   assert.deepEqual(readdirSync(join(dir, 'release')).sort(),
-    ['_headers', 'assets', 'index.html', 'main.css', 'main.js', 'shortcuts.css', 'shortcuts.js']);
+    ['_headers', 'assets', 'index.html', 'main.css', 'main.js', 'portal.css', 'portal.js',
+      'scene.css', 'scene.js', 'shortcuts.css', 'shortcuts.js']);
   assert.deepEqual(readdirSync(join(dir, 'release/assets')).sort(),
     ['harbour-day.webp', 'harbour.webp', 'hi.svg', 'icons.svg', 'naiwa.svg']);
   const before = read('release/index.html');
@@ -72,7 +73,7 @@ test('keep templates anonymous and headers in sync', () => {
   }
 });
 
-test('local day and night, manual override, automatic reset and unavailable storage', () => {
+test('Hong Kong solar clock, manual overrides, shared blog palette and unavailable storage', () => {
   const listeners = new Map();
   const addEventListener = (name, fn) => {
     if (!listeners.has(name)) listeners.set(name, fn);
@@ -83,7 +84,7 @@ test('local day and night, manual override, automatic reset and unavailable stor
     'meta[name="theme-color"]':{}};
   const dataset = {};
   const document = {documentElement:{dataset}, querySelector: s => nodes[s], addEventListener};
-  let hour = 6, timer, blocked = false;
+  let hour = 4, timer, blocked = false;
   const saved = new Map();
   const localStorage = {
     getItem: key => saved.get(key),
@@ -93,25 +94,47 @@ test('local day and night, manual override, automatic reset and unavailable stor
     },
     removeItem: key => saved.delete(key)
   };
-  class Clock extends Date { constructor() { super(2026, 0, 1, hour, 59, 59); } }
+  class Clock extends Date {
+    constructor(value = Date.UTC(2026, 0, 1, hour - 8, 59, 59)) { super(value); }
+  }
   const window = {addEventListener, setTimeout(fn, ms) { assert.equal(ms, 1000); timer = fn; }};
-  runInNewContext(readFileSync(join(root, 'dist/main.js'), 'utf8'), {
+  const scripts = ['scene', 'main'].map(file => readFileSync(join(root, 'dist', file + '.js'), 'utf8'));
+  runInNewContext(scripts.join('\n'), {
     window, document, localStorage, Date: Clock, clearTimeout() { timer = undefined; }
   });
   assert.equal(dataset.theme, 'dark');
   listeners.get('DOMContentLoaded')();
-  hour = 7;
+  hour = 6;
+  timer();
+  assert.equal(dataset.period, 'dawn');
+  hour = 8;
   timer();
   assert.equal(dataset.theme, 'light');
+  assert.equal(dataset.period, 'light');
   listeners.get('click')();
   assert.equal(saved.get('hinaiwa-theme'), 'dark');
   assert.equal(timer, undefined);
   assert.equal(dataset.theme, 'dark');
+  picker.value = 'dawn';
+  listeners.get('change')();
+  assert.equal(saved.get('hinaiwa-theme'), 'light');
+  assert.equal(saved.get('naiwa:twilight'), 'dawn');
+  listeners.get('pageshow')();
+  assert.equal(dataset.period, 'dawn');
+  picker.value = 'dusk';
+  listeners.get('change')();
+  assert.equal(saved.get('hinaiwa-theme'), 'dark');
+  assert.equal(saved.get('naiwa:twilight'), 'dusk');
+  assert.equal(dataset.period, 'dusk');
   picker.value = 'auto';
   listeners.get('change')();
   assert.equal(saved.has('hinaiwa-theme'), false);
+  assert.equal(saved.has('naiwa:twilight'), false);
   assert.equal(dataset.theme, 'light');
-  hour = 19;
+  hour = 17;
+  timer();
+  assert.equal(dataset.period, 'dusk');
+  hour = 21;
   timer();
   assert.equal(dataset.theme, 'dark');
   saved.set('hinaiwa-theme', 'light');

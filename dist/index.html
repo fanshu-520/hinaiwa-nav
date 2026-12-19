@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-stage="1">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,10 +9,14 @@
   <meta name="referrer" content="no-referrer">
   <link rel="canonical" href="https://example.com/">
   <link rel="icon" type="image/svg+xml" href="/assets/naiwa.svg">
-  <script src="/main.js?v=footer-1"></script>
-  <link rel="stylesheet" href="/main.css?v=footer-1">
-  <link rel="stylesheet" href="/shortcuts.css?v=daynight-1">
-  <script defer src="/shortcuts.js?v=2"></script>
+  <script src="/scene.js?v=harbour-1"></script>
+  <script src="/main.js?v=harbour-1"></script>
+  <link rel="stylesheet" href="/main.css?v=harbour-1">
+  <link rel="stylesheet" href="/scene.css?v=harbour-1">
+  <link rel="stylesheet" href="/shortcuts.css?v=harbour-1">
+  <link rel="stylesheet" href="/portal.css?v=harbour-1">
+  <script defer src="/shortcuts.js?v=harbour-1"></script>
+  <script defer src="/portal.js?v=harbour-1"></script>
 </head>
 <body>
   <main class="page">
@@ -37,12 +41,14 @@
               <path class="theme-moon" d="M20.75 13.25A9 9 0 0 1 10.75 3.25a9 9 0 1 0 10 10Z"/>
             </svg>
           </button>
-          <label class="theme-options" title="主题设置（按设备当地时间）">
+          <label class="theme-options" title="选择维港时段">
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
-            <select id="theme-choice" aria-label="主题设置（按设备当地时间）">
-              <option value="auto">自动（07:00–19:00 亮色）</option>
-              <option value="light">始终亮色</option>
-              <option value="dark">始终深色</option>
+            <select id="theme-choice" aria-label="选择维港时段">
+              <option value="auto">自动（维港日出日落）</option>
+              <option value="dawn">清晨</option>
+              <option value="light">白昼</option>
+              <option value="dusk">黄昏</option>
+              <option value="dark">深夜</option>
             </select>
           </label>
         </div>
@@ -62,19 +68,29 @@
     <div class="hello">
       <h1><img src="/assets/hi.svg" alt="Hi, Naiwa." width="590" height="110"></h1>
       <p>奶娃的个人导航站</p>
+      <div class="quick" hidden>
+        <button id="find" type="button" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          搜索收藏与文章 <kbd>Ctrl K</kbd>
+        </button>
+        <button id="explore" type="button" aria-haspopup="dialog">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/></svg>
+          探索
+        </button>
+      </div>
     </div>
     <nav aria-label="常用入口">
       <a class="tile probe" href="https://status.example.com/" rel="noopener noreferrer" target="_blank">
         <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#probe"/></svg>
-        <span class="copy"><strong>哪吒探针</strong><span>查看服务器状态</span></span>
+        <span class="copy"><strong>哪吒探针</strong><span id="probe-summary">查看服务器状态</span></span>
       </a>
       <a class="tile blog" href="/blog/" target="_blank" rel="noopener noreferrer">
         <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#blog"/></svg>
-        <span class="copy"><strong>个人博客</strong><span>网络笔记、旅行与咖啡</span></span>
+        <span class="copy"><strong>个人博客</strong><span id="newest">网络笔记、旅行与咖啡</span></span>
       </a>
       <button type="button" class="tile saved" id="shortcuts">
         <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#add"/></svg>
-        <span class="copy"><strong>我的收藏</strong><span>管理本机常用链接</span></span>
+        <span class="copy"><strong>我的收藏</strong><span id="saved-count">管理本机常用链接</span></span>
       </button>
     </nav>
     <footer>
@@ -102,5 +118,17 @@
       </div>
     </footer>
   </main>
+  <dialog id="compass" aria-labelledby="compass-title">
+    <div class="shell">
+      <div class="bar">
+        <button type="button" id="previous" hidden>返回</button>
+        <h2 id="compass-title">探索维港</h2>
+        <button type="button" aria-label="关闭" id="dismiss" autofocus>×</button>
+      </div>
+      <input id="needle" type="search" autocomplete="off" maxlength="100" aria-label="搜索收藏、文章和功能" placeholder="搜索收藏、文章和功能">
+      <div id="shelf"></div>
+    </div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
 </body>
 </html>

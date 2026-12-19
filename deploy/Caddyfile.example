@@ -24,7 +24,8 @@ http://:8080 {
   @art path /assets/*
   @pages path / /index.html /blog/*
   @blog path /blog
-  @files path / /index.html /main.css /shortcuts.css /main.js /shortcuts.js /assets/harbour.webp /assets/harbour-day.webp /assets/naiwa.svg /assets/hi.svg /assets/icons.svg
+  @files path / /index.html /main.css /shortcuts.css /main.js /shortcuts.js /portal.css /portal.js /scene.css /scene.js /assets/harbour.webp /assets/harbour-day.webp /assets/naiwa.svg /assets/hi.svg /assets/icons.svg
+  @harbour path /harbour.json /network.json /atlas.json
   route {
     respond @write 405
     redir @www https://example.com{uri} 301
@@ -33,6 +34,26 @@ http://:8080 {
       header @pages Cache-Control "public, max-age=0, must-revalidate, no-transform"
       header @art Cache-Control "public, max-age=86400"
       encode zstd gzip
+      route @harbour {
+        request_body {
+          max_size 1B
+        }
+        header >Cache-Control "private, no-store"
+        header >CDN-Cache-Control "no-store"
+        reverse_proxy unix//run/naiwa-harbour/harbour.sock {
+          header_up -Cookie
+          header_up -Authorization
+          header_up -Proxy-Authorization
+          header_up -Cf-Access-*
+          header_up -X-Forwarded-For
+          header_up -Referer
+          transport http {
+            dial_timeout 1s
+            response_header_timeout 3s
+            keepalive off
+          }
+        }
+      }
       # Optional. Remove this block on static-only deployments.
       route /visitors.json {
         request_body {
