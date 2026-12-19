@@ -1,56 +1,51 @@
-# Hi, Naiwa · 奶娃导航
+# Hi, Naiwa · 维港夜景导航
 
-简体中文个人导航页，包含哪吒探针入口、个人博客和浏览器本地收藏。右上角的按钮可隐藏导航，单独欣赏维港夜景。按 Esc 可恢复导航。
+一个打开就能使用的静态起始页。香港时钟、探针入口、博客和本机收藏都在首页。按右上角按钮可收起导航，按 Esc 恢复。画面中的流星与水面反光由 Canvas 绘制，页面进入后台或系统偏好减少动态效果时停止动画。
 
-## 技术栈
+浏览器无需安装扩展。没有数据库、登录服务或运行时第三方脚本。收藏保存在当前浏览器中，不会上传，也不会跨设备同步。
 
-| 层次 | 实现 |
-| --- | --- |
-| 页面 | HTML5、CSS Grid、Flexbox、响应式媒体查询和 SVG 图标 |
-| 交互 | 原生 TypeScript 7.0.2，严格类型检查，编译目标为 ES2022 |
-| 动效 | Canvas 2D 绘制星光、流星和水面反光，CSS 负责入场及按钮反馈 |
-| 图片 | WebP 夜景，SVG 站标和像素图标 |
-| 收藏 | 原生 dialog、URL API、localStorage，多标签页同步 |
-| 托管 | Oracle Cloud ARM64 Linux VPS、Caddy、systemd、Cloudflare Tunnel |
-| 入口 | Cloudflare DNS、HTTPS、WAF 自定义规则、www 永久重定向 |
+## 30 秒预览
 
-站点没有服务端业务接口，也不需要数据库。Node.js 和 TypeScript 仅用于本地构建。页面不可见时暂停画布，系统开启减少动态效果时停用装饰动画。
-
-## 本地预览
-
-仓库已包含编译后的 dist。用任意静态 HTTP 服务将 dist 作为网站根目录。示例命令如下。
+仓库提供已编译的 `dist/`。用 Python 3 启动本地预览。
 
 ```sh
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-打开 http://127.0.0.1:8080/ 。本地预览服务器不会自动应用部署模板中的 HTTP 安全响应头。
+打开 [本地首页](http://127.0.0.1:8080/)。预览使用示例域名，博客和探针要另外部署。Python 预览服务不加载生产安全响应头。
 
-## 构建
+## 配置自己的站点
 
-使用 Node.js 22 或兼容版本。仓库中的域名已替换为示例值。以下命令会改写本地首页和收藏框的示例地址。请用自己的首页域名和公开探针域名替换命令中的两个参数。
+使用 Node.js 22 或更新版本。直接使用预编译页面时，只需执行最后一条命令。修改过 TypeScript 时按顺序执行全部命令。
 
 ```sh
-npm install
-node scripts/configure.mjs example.org status.example.org
+npm ci --ignore-scripts
 npm run check
 npm run build
+npm test
+npm run site -- example.org status.example.org
 ```
 
-脚本只接受域名，不接受协议、端口、路径或用户信息。不要提交含生产域名的本地配置。修改脚本和样式后，请同步更新首页引用的缓存版本参数。个人博客使用 /blog/ 独立路径，在新标签页打开。先从私有博客项目构建站点，把博客 dist 的内容复制到网站根目录的 blog 子目录。将每次构建生成的 blog.caddy 放在 Caddyfile 旁，替换 deploy 中的示例白名单。
+两个参数依次为首页域名和公开状态页域名。只填写域名，不带协议、端口或路径。首页的 `www` 子域保留给重定向。部署前请替换品牌和图像，或取得相应授权。
+
+| 目录 | 用法 |
+| --- | --- |
+| [src](src) | 修改时钟、夜景与收藏功能的 TypeScript 源码 |
+| [dist](dist) | 版本控制中的静态模板，保留示例地址 |
+| `release/` | 本地生成的站点，仅含允许发布的文件，已从 Git 排除 |
+| [deploy](deploy) | Caddy、systemd 和博客静态路由示例 |
+
+**旧版升级**　现在先编译，再配置域名。配置脚本只生成 `release/`，不会把真实地址写回源码或 `dist/`。重新生成前先把已有的 `release/` 移到单独的备份目录。发布脚本若原先读取 `dist/`，请改为读取 `release/`。
 
 ## 部署与回滚
 
-1. 将 dist 中的公开文件部署到新版本目录，检查文件校验值。将 /srv/navigation/current 指向完成检查的新版本。仅发布前端文件，不上传源码、凭据或仓库目录到网站根目录。
-2. deploy 中的文件是示例。单独准备 Caddy，修改示例域名、回环端口和目录。用 caddy validate 检查配置，以 systemd 的独立低权限用户运行。Caddy 已设置响应头，部署到 Caddy 时无需将 _headers 当作网页文件提供。
-3. 通过 Cloudflare Tunnel 把两个域名映射到回环地址，保留正确的 Host。启用 HTTPS，配置 www 到主域的 301 跳转并保留路径和查询参数。WAF 规则仅作用于这两个网站域名，允许 GET 和 HEAD，并排除 Cloudflare 自用的 /cdn-cgi/ 路径。
-4. 从外部核对首页、资源加载、博客入口、收藏和安全头。出现问题时，将 current 原子切回上一版本。仓库代码不会自动同步到生产服务器。
+1. 只上传 `release/` 中的文件到一个新版本目录。用 [Caddy 示例](deploy/Caddyfile.example) 时，在仓库外设置真实域名、回环端口和站点根目录。普通静态托管平台需要支持 `_headers` 或另行配置同等响应头。
+2. 如需博客，将博客构建输出复制到该版本的 `blog/` 下，使用本次生成的文件清单替换 [blog.caddy](deploy/blog.caddy)。不使用博客时，可移除 `dist/index.html` 中的博客入口并重新生成站点。
+3. 先用 `caddy validate --config /path/to/Caddyfile --adapter caddyfile` 检查配置，再切换 `current` 软链接。示例只监听回环，外层 HTTPS 代理需要保留 Host。静态服务账户仅需读取站点文件。
+4. 验证时钟、夜景开关、外链和收藏，核对安全响应头。需要回滚时恢复旧版目录与匹配的 Caddy 配置。GitHub 提交不会触发线上部署。
 
-## 安全及隐私
+运行 `npm test` 可离线检查域名限制、发布隔离和响应头一致性。更多说明见 [SECURITY.md](SECURITY.md)。
 
-- 收藏只保存在当前浏览器的同源存储中。清除站点数据会删除收藏。请勿保存带密钥、令牌或私人信息的链接。
-- 保存和读取收藏时都验证 HTTPS 地址，拒绝内嵌账号密码。用户输入通过 textContent 显示。外部链接启用 noopener 和 noreferrer。
-- 采用同源脚本和样式、严格 CSP、HSTS、禁止嵌入、限制权限及禁止 MIME 嗅探。没有第三方脚本或统计服务。
-- 本副本使用占位域名和部署示例，不包含生产 IP、主机标识、真实端口、云账户和隧道标识、访问凭据、原始参考图、日志或个人收藏数据。
+## 许可
 
-hinaiwa版权所有
+原创代码使用 [MIT](LICENSE)。站名、美术、图标和第三方工具的授权范围见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
