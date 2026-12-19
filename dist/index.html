@@ -9,8 +9,8 @@
   <meta name="referrer" content="no-referrer">
   <link rel="canonical" href="https://example.com/">
   <link rel="icon" type="image/svg+xml" href="/assets/naiwa.svg">
-  <script src="/main.js?v=daynight-1"></script>
-  <link rel="stylesheet" href="/main.css?v=daynight-1">
+  <script src="/main.js?v=motion-1"></script>
+  <link rel="stylesheet" href="/main.css?v=motion-1">
   <link rel="stylesheet" href="/shortcuts.css?v=daynight-1">
   <script defer src="/shortcuts.js?v=2"></script>
 </head>
@@ -46,6 +46,11 @@
             </select>
           </label>
         </div>
+        <button type="button" class="scenery" id="motion" aria-label="暂停动效" title="暂停动效" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+            <path class="pause" d="M8 6v12m8-12v12"/><path class="play" d="M8 5v14l11-7z"/>
+          </svg>
+        </button>
         <button type="button" class="scenery" id="mode" aria-label="欣赏风景" title="欣赏风景" aria-pressed="false" hidden>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" fill="none">
             <path class="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>

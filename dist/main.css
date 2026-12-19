@@ -57,8 +57,8 @@ nav{display:grid;gap:clamp(14px,1.5vw,30px);grid-template-columns:repeat(3,minma
 @keyframes enter{from{opacity:0;translate:0 13px}to{opacity:1;translate:0 0}}
 @keyframes open-dialog{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference){
- .hello,.tile{animation:enter .55s cubic-bezier(.2,.85,.25,1) backwards}
- .probe{animation-delay:.12s}.blog{animation-delay:.2s}.saved{animation-delay:.28s}
+ .hello{animation:enter .55s cubic-bezier(.2,.85,.25,1) backwards}
+
  #nw-favourites[open]{animation:open-dialog .25s ease-out}
 }
 .hello,nav,.brand,.place{transition:opacity .35s,visibility .35s}
@@ -173,3 +173,37 @@ footer{font-size:.8rem;text-align:center;font-weight:450;letter-spacing:.045em;c
  [data-theme="light"] .scene:after{background:linear-gradient(180deg,#f8fcffab,#f8fcff30 38%,transparent 50%,transparent 75%,var(--paper) 99%)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.play,.still .pause{display:none}.still .play{display:block}
+.tools{gap:12px}.place{margin-right:7px}
+.page:not(.quiet){min-height:calc(100svh + 42px)}
+.tile{--lift:24px}
+.still *{animation:none!important;transition:none!important}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+  .page:not(.quiet){min-height:calc(100svh + 60px)}
+  .page:not(.quiet) .scene{height:calc(100% - 14.5rem)}
+  .tools{gap:7px}.place{margin-right:1px}
+}
+@media(max-width:500px) and (max-height:680px){
+  .page:not(.quiet) .scene{height:calc(100% - 13rem)}
+}
+@media(max-width:425px){
+  .brand span{display:none}.brand{font-size:1rem}.brand img{width:28px;height:28px;margin-right:5px}
+  .tools{gap:5px}.scenery{padding:7px}.theme-options{width:28px}
+}
+@media(max-width:379px){.brand{font-size:0}.brand img{margin:0}}
+@media(max-width:330px){.tools{gap:4px}.place time{font-size:.78rem}}
+@media(prefers-reduced-motion:reduce){.page:not(.quiet){min-height:100svh}}
+@media(prefers-reduced-motion:reduce) and (max-width:800px),(prefers-reduced-motion:reduce) and (max-aspect-ratio:1/1){
+  .page:not(.quiet) .scene{height:calc(100% - 11.75rem)}
+}
+@keyframes float-in{from{opacity:.22;translate:0 var(--lift,32px)}to{opacity:1;translate:0 0}}
+@keyframes float-up{from{opacity:.87;translate:0 var(--lift,32px)}to{opacity:1;translate:0 0}}
+@media screen and (prefers-reduced-motion:no-preference){
+  :root:not(.still) .peek:not(:focus-visible){translate:0 var(--lift,32px);opacity:.87}
+  :root:not(.still) .float-up{animation:float-up .67s cubic-bezier(.2,.74,.21,1) backwards}
+  :root:not(.still) .float-in{animation:float-in .62s cubic-bezier(.2,.74,.21,1) backwards}
+  :root:not(.still) :is(.tile,.card):is(.float-up,.float-in):nth-child(3n+2){animation-delay:.065s}
+  :root:not(.still) :is(.tile,.card):is(.float-up,.float-in):nth-child(3n){animation-delay:.13s}
+  :is(.float-up,.float-in):focus-visible{animation:none!important}
+}
