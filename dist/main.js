@@ -1,5 +1,75 @@
 "use strict";
 (() => {
+    const key = 'hinaiwa-theme';
+    const root = document.documentElement;
+    const tint = document.querySelector('meta[name="theme-color"]');
+    let preference = 'auto';
+    let timer;
+    let toggle = null;
+    let choice = null;
+    let memoryOnly = false;
+    function apply() {
+        const now = new Date();
+        const hour = now.getHours();
+        const light = preference === 'auto' ? hour >= 7 && hour < 19 : preference === 'light';
+        const theme = light ? 'light' : 'dark';
+        if (root.dataset.theme !== theme) {
+            root.dataset.theme = theme;
+            tint.content = light ? '#e4f3ff' : '#1e2685';
+        }
+        if (toggle && choice) {
+            toggle.title = light ? '切换到深色' : '切换到亮色';
+            toggle.setAttribute('aria-label', toggle.title);
+            choice.value = preference;
+        }
+        clearTimeout(timer);
+        if (preference === 'auto' && !document.hidden) {
+            timer = window.setTimeout(apply, 60000 - now.getSeconds() * 1000 - now.getMilliseconds());
+        }
+    }
+    function restore() {
+        if (!memoryOnly) {
+            try {
+                const stored = localStorage.getItem(key);
+                preference = stored === 'light' || stored === 'dark' ? stored : 'auto';
+            }
+            catch {
+                memoryOnly = true;
+            }
+        }
+        apply();
+    }
+    function choose(value) {
+        preference = value === 'light' || value === 'dark' ? value : 'auto';
+        try {
+            if (preference === 'auto')
+                localStorage.removeItem(key);
+            else
+                localStorage.setItem(key, preference);
+            memoryOnly = false;
+        }
+        catch {
+            memoryOnly = true;
+        }
+        apply();
+    }
+    restore();
+    document.addEventListener('DOMContentLoaded', () => {
+        toggle = document.querySelector('#theme-toggle');
+        choice = document.querySelector('#theme-choice');
+        toggle.addEventListener('click', () => choose(root.dataset.theme === 'light' ? 'dark' : 'light'));
+        choice.addEventListener('change', () => choose(choice.value));
+        apply();
+        document.querySelector('.theme-control').hidden = false;
+    });
+    window.addEventListener('storage', event => {
+        if (event.key === key || event.key === null)
+            restore();
+    });
+    window.addEventListener('pageshow', restore);
+    document.addEventListener('visibilitychange', restore);
+})();
+document.addEventListener('DOMContentLoaded', () => {
     const time = document.querySelector('#clock');
     const hkt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Hong_Kong',
         hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
@@ -16,7 +86,7 @@
     function setScenery(active) {
         page.classList.toggle('quiet', active);
         mode.setAttribute('aria-pressed', String(active));
-        mode.title = active ? '返回导航' : '欣赏夜景';
+        mode.title = active ? '返回导航' : '欣赏风景';
         mode.setAttribute('aria-label', mode.title);
         nav.inert = active;
     }
@@ -44,7 +114,7 @@
     let scale = 1, left = 0, top = 0, last = -100, raf = 0;
     function fit() {
         const w = sky.clientWidth, h = sky.clientHeight;
-        const [px, py] = getComputedStyle(image).objectPosition.split(' ').map(parseFloat);
+        const [px, py] = getComputedStyle(image).backgroundPosition.split(' ').map(parseFloat);
         scale = Math.max(w / 1672, h / 941);
         left = (w - 1672 * scale) * px / 100;
         top = (h - 941 * scale) * py / 100;
@@ -93,12 +163,14 @@
     function schedule() {
         cancelAnimationFrame(raf);
         ctx.clearRect(0, 0, sky.width, sky.height);
-        if (!reduced.matches && !document.hidden)
+        if (!reduced.matches && !document.hidden && document.documentElement.dataset.theme !== 'light') {
             raf = requestAnimationFrame(paint);
+        }
     }
     new ResizeObserver(fit).observe(image);
+    new MutationObserver(schedule).observe(document.documentElement, { attributeFilter: ['data-theme'] });
     document.addEventListener('visibilitychange', schedule);
     reduced.addEventListener('change', schedule);
     fit();
     schedule();
-})();
+});

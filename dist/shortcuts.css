@@ -117,6 +117,26 @@ html:has(#nw-favourites[open]) { overflow: hidden; }
 }
 #nw-favourites button[type="submit"]:hover { background: #ffeb9e; }
 #nw-favourites :focus-visible { outline: 2px solid var(--nw-gold); outline-offset: 3px; }
+[data-theme="light"] #nw-favourites {
+  --nw-ink: #182958;
+  --nw-dim: #475977;
+  --nw-gold: #42499c;
+  --nw-line: #c8d4e5;
+  color-scheme: light;
+  background: #fbfdff;
+  border-color: #fff;
+  box-shadow: 0 20px 80px #1a395c44;
+}
+[data-theme="light"] #nw-favourites::backdrop { background: #1f336652; }
+[data-theme="light"] #nw-favourites button:is(:hover,:active) { background: #e6edfa; }
+[data-theme="light"] #nw-favourites input { background: white; border-color: #96a8c1; }
+[data-theme="light"] #nw-favourites input::placeholder { color: #62728b; }
+[data-theme="light"] #nw-favourites input[aria-invalid] { border-color: #b32946; }
+[data-theme="light"] #nw-favourites #nw-message { color: #126347; }
+[data-theme="light"] #nw-favourites #nw-message.nw-error,
+[data-theme="light"] #nw-favourites li .nw-danger { color: #9a1835; }
+[data-theme="light"] #nw-favourites button[type="submit"] { color: #fff; background: var(--nw-gold); }
+[data-theme="light"] #nw-favourites button[type="submit"]:hover { background: #313677; }
 @media (max-width: 23rem) {
   #nw-favourites li { gap: 0; }
   #nw-favourites li button { padding-inline: .32rem; }

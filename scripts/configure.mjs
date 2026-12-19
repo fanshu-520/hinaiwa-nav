@@ -28,7 +28,7 @@ const output = join(base, 'release');
 if (existsSync(output)) throw new Error('release/ 已存在。请先移动上次生成的目录，以免覆盖。');
 const files = [
   'index.html', '_headers', 'main.css', 'shortcuts.css', 'main.js', 'shortcuts.js',
-  'assets/harbour.webp', 'assets/naiwa.svg', 'assets/hi.svg', 'assets/icons.svg'
+  'assets/harbour.webp', 'assets/harbour-day.webp', 'assets/naiwa.svg', 'assets/hi.svg', 'assets/icons.svg'
 ];
 for (const dir of ['dist', 'dist/assets']) {
   if (!lstatSync(join(base, dir)).isDirectory()) throw new Error('需要真实的模板目录');

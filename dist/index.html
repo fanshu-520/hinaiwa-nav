@@ -5,20 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1e2685">
   <title>Hi, Naiwa · 奶娃导航</title>
-  <meta name="description" content="奶娃的个人导航站。在维港夜色下阅读个人博客、查看哪吒探针、收藏常用网站。">
+  <meta name="description" content="奶娃的个人导航站。欣赏维港日夜风光，阅读个人博客、查看哪吒探针、收藏常用网站。">
   <meta name="referrer" content="no-referrer">
   <link rel="canonical" href="https://example.com/">
   <link rel="icon" type="image/svg+xml" href="/assets/naiwa.svg">
-  <link rel="preload" as="image" href="/assets/harbour.webp" fetchpriority="high">
-  <link rel="stylesheet" href="/main.css?v=2">
-  <link rel="stylesheet" href="/shortcuts.css?v=2">
-  <script defer src="/main.js?v=2"></script>
+  <script src="/main.js?v=daynight-1"></script>
+  <link rel="stylesheet" href="/main.css?v=daynight-1">
+  <link rel="stylesheet" href="/shortcuts.css?v=daynight-1">
   <script defer src="/shortcuts.js?v=2"></script>
 </head>
 <body>
   <main class="page">
     <div id="scene" class="scene" aria-hidden="true">
-      <img id="view" src="/assets/harbour.webp" fetchpriority="high" alt="" width="1672" height="941">
+      <div id="view"></div>
       <canvas id="sky"></canvas>
     </div>
     <header>
@@ -28,7 +27,26 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
           <span>香港</span><time id="clock">HKT</time>
         </div>
-        <button type="button" class="scenery" id="mode" aria-label="欣赏夜景" title="欣赏夜景" aria-pressed="false" hidden>
+        <div class="theme-control" hidden>
+          <button type="button" id="theme-toggle" aria-label="切换到亮色">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <g class="theme-sun">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+              </g>
+              <path class="theme-moon" d="M20.75 13.25A9 9 0 0 1 10.75 3.25a9 9 0 1 0 10 10Z"/>
+            </svg>
+          </button>
+          <label class="theme-options" title="主题设置（按设备当地时间）">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+            <select id="theme-choice" aria-label="主题设置（按设备当地时间）">
+              <option value="auto">自动（07:00–19:00 亮色）</option>
+              <option value="light">始终亮色</option>
+              <option value="dark">始终深色</option>
+            </select>
+          </label>
+        </div>
+        <button type="button" class="scenery" id="mode" aria-label="欣赏风景" title="欣赏风景" aria-pressed="false" hidden>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" fill="none">
             <path class="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
             <path class="collapse" d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/>

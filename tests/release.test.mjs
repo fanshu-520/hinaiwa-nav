@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, wri
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 function sandbox(t) {
@@ -30,7 +31,8 @@ test('deployment files are isolated, allowlisted and never overwritten', t => {
   assert.doesNotMatch(read('release/index.html'), /example\.com/);
   assert.deepEqual(readdirSync(join(dir, 'release')).sort(),
     ['_headers', 'assets', 'index.html', 'main.css', 'main.js', 'shortcuts.css', 'shortcuts.js']);
-  assert.equal(readdirSync(join(dir, 'release/assets')).length, 4);
+  assert.deepEqual(readdirSync(join(dir, 'release/assets')).sort(),
+    ['harbour-day.webp', 'harbour.webp', 'hi.svg', 'icons.svg', 'naiwa.svg']);
   const before = read('release/index.html');
   assert.notEqual(run('example.net', 'status.example.net').status, 0);
   assert.equal(read('release/index.html'), before);
@@ -52,6 +54,9 @@ test('keep templates anonymous and headers in sync', () => {
     ['example.com/', 'status.example.com/']);
   const headers = read('dist/_headers');
   const config = read('deploy/Caddyfile.example');
+  assert.ok(config.includes('/assets/harbour-day.webp'));
+  assert.ok(html.indexOf('<script src="/main.js?') >= 0);
+  assert.ok(html.indexOf('<script src="/main.js?') < html.indexOf('<link rel="stylesheet"'));
   for (const name of ['Content-Security-Policy', 'Referrer-Policy', 'Permissions-Policy',
     'Cross-Origin-Opener-Policy', 'Cross-Origin-Resource-Policy', 'X-Frame-Options',
     'X-Content-Type-Options', 'Strict-Transport-Security']) {
@@ -65,4 +70,55 @@ test('keep templates anonymous and headers in sync', () => {
     assert.match(source, /dest\.username \|\| dest\.password/);
     assert.doesNotMatch(source, /innerHTML|outerHTML|document\.write\(|fetch\(|sendBeacon\(/);
   }
+});
+
+test('local day and night, manual override, automatic reset and unavailable storage', () => {
+  const listeners = new Map();
+  const addEventListener = (name, fn) => {
+    if (!listeners.has(name)) listeners.set(name, fn);
+  };
+  const picker = {addEventListener};
+  const button = {addEventListener, setAttribute() {}};
+  const nodes = {'#theme-toggle':button, '#theme-choice':picker, '.theme-control':{},
+    'meta[name="theme-color"]':{}};
+  const dataset = {};
+  const document = {documentElement:{dataset}, querySelector: s => nodes[s], addEventListener};
+  let hour = 6, timer, blocked = false;
+  const saved = new Map();
+  const localStorage = {
+    getItem: key => saved.get(key),
+    setItem(key, value) {
+      if (blocked) throw new Error('Storage disabled');
+      saved.set(key, value);
+    },
+    removeItem: key => saved.delete(key)
+  };
+  class Clock extends Date { constructor() { super(2026, 0, 1, hour, 59, 59); } }
+  const window = {addEventListener, setTimeout(fn, ms) { assert.equal(ms, 1000); timer = fn; }};
+  runInNewContext(readFileSync(join(root, 'dist/main.js'), 'utf8'), {
+    window, document, localStorage, Date: Clock, clearTimeout() { timer = undefined; }
+  });
+  assert.equal(dataset.theme, 'dark');
+  listeners.get('DOMContentLoaded')();
+  hour = 7;
+  timer();
+  assert.equal(dataset.theme, 'light');
+  listeners.get('click')();
+  assert.equal(saved.get('hinaiwa-theme'), 'dark');
+  assert.equal(timer, undefined);
+  assert.equal(dataset.theme, 'dark');
+  picker.value = 'auto';
+  listeners.get('change')();
+  assert.equal(saved.has('hinaiwa-theme'), false);
+  assert.equal(dataset.theme, 'light');
+  hour = 19;
+  timer();
+  assert.equal(dataset.theme, 'dark');
+  saved.set('hinaiwa-theme', 'light');
+  listeners.get('storage')({key:'hinaiwa-theme'});
+  assert.equal(dataset.theme, 'light');
+  blocked = true;
+  listeners.get('click')();
+  listeners.get('visibilitychange')();
+  assert.equal(dataset.theme, 'dark');
 });
