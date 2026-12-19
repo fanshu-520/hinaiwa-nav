@@ -5,6 +5,17 @@ node_modules/
 *.tsbuildinfo
 *.log
 *.tmp
+/release/
+/release-tmp-*/
+/deploy/Caddyfile
+*.local
+*.local.*
+*.bak
+*.zip
+*.tar*
+*.sqlite*
+*.db
+*.har
 
 # Development settings and credentials
 .env*
