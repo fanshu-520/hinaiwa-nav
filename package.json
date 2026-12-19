@@ -1,0 +1,5 @@
+{
+  "name": "hinaiwa-nav", "version": "1.0.0", "private": true,
+  "scripts": {"build": "tsc -p tsconfig.json", "check": "tsc -p tsconfig.json --noEmit"},
+  "devDependencies": {"typescript": "7.0.2"}
+}

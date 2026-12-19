@@ -1,0 +1,39 @@
+# Local dependencies and caches
+node_modules/
+.cache/
+.npm/
+*.tsbuildinfo
+*.log
+*.tmp
+
+# Development settings and credentials
+.env*
+.dev.vars*
+.npmrc
+.netrc
+.wrangler/
+.cloudflare/
+.openai/
+.codex/
+.aws/
+.ssh/
+.config/
+.git-credentials
+secrets/
+credentials/
+*credentials*.json
+*secret*.json
+*token*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+
+# Editor and OS state
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
