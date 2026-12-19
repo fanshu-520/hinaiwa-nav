@@ -127,7 +127,16 @@
     window.addEventListener('naiwa:coffee',randomPost);
   }
   if (stage>=3) {
-    const maps=(detail:string)=>()=>closeThen(()=>window.dispatchEvent(new CustomEvent('naiwa:maps',{detail})));
+    const maps=(detail:string)=>()=>{
+      if (dialog.open) dialog.close();
+      window.dispatchEvent(new CustomEvent('naiwa:maps',{detail}));
+    };
+    if (stage>=4) {
+      get('travel-direct').onclick=maps('travel');
+      get('visits-direct').onclick=maps('visits');
+      get('events-direct').onclick=settings;
+      window.addEventListener('naiwa:network',network);
+    }
     actions.push({key:'map',name:'旅行足迹',fn:maps('travel'),tags:'地图 博客'},
       {key:'globe',name:'访客地图',fn:maps('visits'),tags:'统计 国家 地区'},
       {key:'wifi',name:'我的网络',fn:network,tags:'出口 IP IPv4 IPv6 运营商 ASN'},

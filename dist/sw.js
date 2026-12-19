@@ -3,12 +3,13 @@
 // Cache only the public home shell on install, never a live request from a visitor.
 // Change the revision together with the shell's ?v= suffix when shipping an update.
 const prefix = 'naiwa-home-';
-const revision = 'harbour-3';
+const revision = 'harbour-4';
 const cacheName = prefix + revision;
 const home = new Set(['/', '/index.html']);
 const files = new Set([
   '/manifest.webmanifest',
-  ...['main','scene','shortcuts','portal','maps','install'].flatMap(name => ['/' + name + '.js','/' + name + '.css']),
+  '/local-network.js',
+  ...['main','scene','shortcuts','portal','maps','install','local-weather'].flatMap(name => ['/' + name + '.js','/' + name + '.css']),
   ...['harbour.webp','harbour-day.webp','hi.svg','icons.svg','naiwa.svg',
       'world.svg','icon-192.png','icon-512.png'].map(name => '/assets/' + name)
 ]);

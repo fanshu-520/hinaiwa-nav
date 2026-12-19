@@ -77,6 +77,7 @@ function page(respond = ok, stage = '3') {
   });
   const env = {window, document, Event, CustomEvent, URL, navigator:{platform:'Desktop'},
     HTMLAnchorElement:Anchor, XMLHttpRequest:Feed, AbortSignal, clearTimeout(){},
+    naiwaSolarPeriod:()=>({sunrise:390,sunset:1095}),
     fetch:async (path, options)=>{
       calls.push({path,options});
       return env.respond();
@@ -100,6 +101,23 @@ function page(respond = ok, stage = '3') {
   }
   return {ids,document,window,calls,feed,opened,saved,key,search,update,probe:ids['probe-summary']};
 }
+
+test('direct links open the correct map, harbour settings and network panel', () => {
+  const p = page(ok,'4'), opened = [];
+  p.window.addEventListener('naiwa:maps', e=>opened.push(e.detail));
+  p.ids['travel-direct'].click();
+  p.ids['visits-direct'].click();
+  assert.deepEqual(opened,['travel','visits']);
+  assert.ok(!p.ids.compass.open);
+  p.ids['events-direct'].click();
+  assert.ok(p.ids.compass.open);
+  assert.match(p.ids.shelf.textContent,/日出约 06:30.*生日彩蛋/);
+  p.ids.compass.close();
+  p.window.dispatchEvent(new Event('naiwa:network'));
+  assert.ok(p.ids.compass.open);
+  assert.equal(p.ids['compass-title'].textContent,'我的网络');
+  assert.equal(p.calls.at(-1).path,'/network.json');
+});
 
 test('RSS updates the home caption and exposes only dated local article links as text', async () => {
   const p = page();

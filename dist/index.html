@@ -1,28 +1,49 @@
 <!doctype html>
-<html lang="zh-CN" data-stage="3">
+<html lang="zh-CN" data-stage="4">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1e2685">
-  <title>Hi, Naiwa · 奶娃导航</title>
-  <meta name="description" content="奶娃的个人导航站。欣赏维港日夜风光，阅读个人博客、查看哪吒探针、收藏常用网站。">
+  <title>奶娃导航 · Hi, Naiwa｜个人博客、旅行足迹与网站收藏</title>
+  <meta name="description" content="在香港维多利亚港的日夜风景里，读奶娃的网络技术笔记、旅行见闻和咖啡日常，沿着地图看旅行足迹。还可以查看所在地天气和哪吒探针，搜索和整理本机收藏。">
+  <meta name="robots" content="max-image-preview:large">
   <meta name="referrer" content="no-referrer">
   <link rel="canonical" href="https://example.com/">
+  <link rel="alternate" type="application/rss+xml" title="奶娃的博客" href="/blog/rss.xml">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="奶娃导航">
+  <meta property="og:title" content="奶娃导航 · Hi, Naiwa｜个人博客、旅行足迹与网站收藏">
+  <meta property="og:description" content="和奶蛙一起看维港日夜，读奶娃的技术笔记、旅行见闻和咖啡日常，整理常用网站。">
+  <meta property="og:url" content="https://example.com/">
+  <meta property="og:image" content="https://example.com/assets/harbour.webp">
+  <meta property="og:image:type" content="image/webp">
+  <meta property="og:image:width" content="1672">
+  <meta property="og:image:height" content="941">
+  <meta property="og:image:alt" content="像素画里的奶蛙与香港维多利亚港夜景">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="奶娃导航 · Hi, Naiwa｜个人博客、旅行足迹与网站收藏">
+  <meta name="twitter:description" content="和奶蛙一起看维港日夜，读奶娃的技术笔记、旅行见闻和咖啡日常，整理常用网站。">
+  <meta name="twitter:image" content="https://example.com/assets/harbour.webp">
+  <meta name="twitter:image:alt" content="像素画里的奶蛙与香港维多利亚港夜景">
   <link rel="icon" type="image/svg+xml" href="/assets/naiwa.svg">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/assets/icon-192.png">
-  <script src="/scene.js?v=harbour-3"></script>
-  <script src="/main.js?v=harbour-3"></script>
-  <link rel="stylesheet" href="/main.css?v=harbour-3">
-  <link rel="stylesheet" href="/scene.css?v=harbour-3">
-  <link rel="stylesheet" href="/shortcuts.css?v=harbour-3">
-  <link rel="stylesheet" href="/portal.css?v=harbour-3">
-  <link rel="stylesheet" href="/maps.css?v=harbour-3">
-  <link rel="stylesheet" href="/install.css?v=harbour-3">
-  <script defer src="/shortcuts.js?v=harbour-3"></script>
-  <script defer src="/portal.js?v=harbour-3"></script>
-  <script defer src="/maps.js?v=harbour-3"></script>
-  <script defer src="/install.js?v=harbour-3"></script>
+  <script src="/scene.js?v=harbour-4"></script>
+  <script src="/main.js?v=harbour-4"></script>
+  <link rel="stylesheet" href="/main.css?v=harbour-4">
+  <link rel="stylesheet" href="/scene.css?v=harbour-4">
+  <link rel="stylesheet" href="/shortcuts.css?v=harbour-4">
+  <link rel="stylesheet" href="/portal.css?v=harbour-4">
+  <link rel="stylesheet" href="/maps.css?v=harbour-4">
+  <link rel="stylesheet" href="/install.css?v=harbour-4">
+  <link rel="stylesheet" href="/local-weather.css?v=harbour-4">
+  <script defer src="/shortcuts.js?v=harbour-4"></script>
+  <script defer src="/local-weather.js?v=harbour-4"></script>
+  <script defer src="/portal.js?v=harbour-4"></script>
+  <script defer src="/local-network.js?v=harbour-4"></script>
+  <script defer src="/maps.js?v=harbour-4"></script>
+  <script defer src="/install.js?v=harbour-4"></script>
 </head>
 <body>
   <main class="page">
@@ -71,8 +92,11 @@
         </button>
       </div>
     </header>
-    <div class="hello">
-      <h1><img src="/assets/hi.svg" alt="Hi, Naiwa." width="590" height="110"></h1>
+    <div class="hello" itemscope itemtype="https://schema.org/WebSite">
+      <link itemprop="url" href="https://example.com/">
+      <meta itemprop="name" content="奶娃导航">
+      <meta itemprop="alternateName" content="Hi, Naiwa">
+      <h1><img src="/assets/hi.svg" alt="Hi, Naiwa. 奶娃导航" width="590" height="110"></h1>
       <p>奶娃的个人导航站</p>
       <div class="quick" hidden>
         <button id="find" type="button" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
@@ -83,6 +107,20 @@
           <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/></svg>
           探索
         </button>
+        <div class="direct" role="group" aria-label="快捷入口">
+          <button id="travel-direct" type="button" aria-haspopup="dialog">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5 9 3l6 2.5L21 3v15.5L15 21l-6-2.5L3 21zM9 3v15.5m6-13V21"/></svg>
+            旅行足迹
+          </button>
+          <button id="visits-direct" type="button" aria-haspopup="dialog">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M2.5 12h19"/></svg>
+            访客地图
+          </button>
+          <button id="events-direct" type="button" aria-haspopup="dialog">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v4m10-4v4M3 10h18"/><rect x="3" y="5" width="18" height="16" rx="3"/><path d="m12 12.5 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg>
+            天气与节日
+          </button>
+        </div>
       </div>
     </div>
     <nav aria-label="常用入口">
@@ -119,6 +157,8 @@
         <div class="site-links" role="navigation" aria-label="页脚链接">
           <a href="/blog/about/">关于奶娃</a>
           <a href="/blog/archive/">文章归档</a>
+          <a href="https://github.com/" target="_blank" rel="noopener noreferrer" title="我的 GitHub 主页（新窗口）"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M9 21v-4c-4.5 1.6-4.5-2-6-2.5M15 21v-3.6c0-1.1-.3-1.8-.8-2.2 3.2-.4 6.3-1.5 6.3-7 0-1.4-.5-2.5-1.5-3.4.2-.7.3-2-.3-3.3-1.6 0-3.4 1.2-4.2 1.7a14 14 0 0 0-5 0C8.7 2.7 6.9 1.5 5.3 1.5 4.7 2.8 4.8 4.1 5 4.8 4 5.7 3.5 6.8 3.5 8.2c0 5.5 3.1 6.6 6.3 7-.5.4-.8 1.1-.8 2.2"/></svg>GitHub</a>
+          <a href="https://friend.example.org/" target="_blank" rel="noopener noreferrer" title="访问友站（新窗口）"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>友情链接</a>
           <a href="/blog/rss.xml" type="application/rss+xml"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5 19h.01M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></svg>订阅 RSS</a>
         </div>
       </div>

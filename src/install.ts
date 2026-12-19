@@ -1,5 +1,5 @@
 (() => {
-  if (document.documentElement.dataset.stage !== '3' ||
+  if (!(Number(document.documentElement.dataset.stage) >= 3) ||
       !['/', '/index.html'].includes(location.pathname)) return;
 
   type Prompt = Event & {prompt(): Promise<unknown>};

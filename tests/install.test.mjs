@@ -77,7 +77,7 @@ test('only an anonymous static shell is precached and older app caches retire al
     assert.equal(url.origin, origin);
     assert.equal(req.credentials, 'omit');
     assert.equal(req.redirect, 'error');
-    assert.match(url.pathname, /^\/(?:|manifest\.webmanifest|(?:main|maps|scene|portal|shortcuts|install)\.(?:css|js)|assets\/(?:icon-(?:192|512)\.png|harbour(?:-day)?\.webp|(?:icons|hi|world|naiwa)\.svg))$/);
+    assert.match(url.pathname, /^\/(?:|manifest\.webmanifest|local-network\.js|(?:main|maps|scene|portal|shortcuts|install|local-weather)\.(?:css|js)|assets\/(?:icon-(?:192|512)\.png|harbour(?:-day)?\.webp|(?:icons|hi|world|naiwa)\.svg))$/);
   }
   const staticPaths = new Set(sw.requested.map(req => new URL(req.url).pathname));
   const html = dist('index.html');
@@ -92,9 +92,10 @@ test('offline fallback covers home and scripts only, always prefers remote respo
   assert.equal(await sw.request('/'), 'online');
   sw.offline();
   for (const home of ['/', '/index.html']) assert.equal(await sw.request(home), 'offline ' + origin + '/');
-  assert.match(await sw.request('/main.js?v=harbour-3', 'same-origin'), /offline .*main\.js/);
+  assert.match(await sw.request('/main.js?v=harbour-4', 'same-origin'), /offline .*main\.js/);
   assert.match(await sw.request('/assets/world.svg', 'same-origin'), /offline .*world\.svg/);
   for (const path of ['/blog/', '/blog/rss.xml', '/visitors.json', '/atlas.json', '/ip.json', '/sw.js',
+    '/local-weather.json', '/harbour.json', '/network.json',
     '/?private=data', '/main.js?auth=private', '/assets/unlisted.svg', 'https://another.example/main.js']) {
     assert.equal(sw.request(path), undefined);
     assert.equal(sw.request(path, 'same-origin'), undefined);
@@ -134,10 +135,10 @@ function page(stage, existing) {
   return {calls, handlers, nodes};
 }
 
-test('only stage three can register the fixed worker, without replacing an unrelated one', async () => {
+test('register the fixed worker from stage three on, without replacing an unrelated one', async () => {
   const old = page('2');
   const occupied = page('3',{active:{scriptURL:origin + '/other.js'}});
-  const app = page('3');
+  const app = page('4');
   await setImmediate();
   assert.equal(old.calls.length, 0);
   assert.equal(occupied.calls.length, 0);

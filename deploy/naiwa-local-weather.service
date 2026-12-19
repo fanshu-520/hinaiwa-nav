@@ -1,0 +1,36 @@
+[Unit]
+Description=Naiwa local weather from DB-IP City Lite and Open-Meteo
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=naiwa-local-weather
+Group=nav-visits
+RuntimeDirectory=naiwa-local-weather
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/python3 -I -B /opt/hinaiwa-nav/harbour/weather_server.py
+Restart=on-failure
+RestartSec=5
+MemoryMax=96M
+TasksMax=20
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+LockPersonality=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

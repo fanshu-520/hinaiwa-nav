@@ -28,17 +28,99 @@ test('deployment files are isolated, allowlisted and never overwritten', t => {
   assert.equal(read('dist/shortcuts.js'), js);
   assert.match(read('release/index.html'), /https:\/\/status\.example\.org\//);
   assert.match(read('release/shortcuts.js'), /https:\/\/example\.org/);
-  assert.doesNotMatch(read('release/index.html'), /example\.com/);
+  assert.doesNotMatch(read('release/index.html'), /example\.com|github\.com|friend\.example\.org/);
+  assert.equal([...read('release/index.html').matchAll(/<a\b/g)].length, [...html.matchAll(/<a\b/g)].length - 2);
   assert.deepEqual(readdirSync(join(dir, 'release')).sort(),
-    ['_headers', 'assets', 'index.html', 'install.css', 'install.js', 'main.css', 'main.js',
+    ['_headers', 'assets', 'index.html', 'install.css', 'install.js', 'local-network.js', 'local-weather.css', 'local-weather.js',
+      'main.css', 'main.js',
       'manifest.webmanifest', 'maps.css', 'maps.js', 'portal.css', 'portal.js',
-      'scene.css', 'scene.js', 'shortcuts.css', 'shortcuts.js', 'sw.js']);
+      'robots.txt', 'scene.css', 'scene.js', 'shortcuts.css', 'shortcuts.js', 'sitemap.xml', 'sw.js']);
   assert.deepEqual(readdirSync(join(dir, 'release/assets')).sort(),
     ['harbour-day.webp', 'harbour.webp', 'hi.svg', 'icon-192.png', 'icon-512.png',
       'icons.svg', 'naiwa.svg', 'world.svg']);
   const before = read('release/index.html');
   assert.notEqual(run('example.net', 'status.example.net').status, 0);
   assert.equal(read('release/index.html'), before);
+});
+test('search and social metadata, robots and standalone sitemap share one public HTTPS home', t => {
+  const {dir, run, read} = sandbox(t);
+  const result = run('Nav.Example.NET', 'status.example.org', 'sample-user', 'friend.example.org');
+  assert.equal(result.status, 0, result.stderr);
+  const page = read('release/index.html'), base = 'https://nav.example.net/';
+  const image = base + 'assets/harbour.webp';
+  const title = page.match(/<title>([^<]+)<\/title>/)?.[1];
+  const meta = key => {
+    const matches = [...page.matchAll(/<meta (?:name|property|itemprop)="([^"]+)" content="([^"]+)">/g)]
+      .filter(([, name]) => name === key);
+    assert.equal(matches.length, 1, key);
+    return matches[0][2];
+  };
+  assert.match(title, /奶娃导航/);
+  assert.match(meta('description'), /旅行/);
+  assert.equal(meta('robots'), 'max-image-preview:large');
+  assert.ok(page.includes('<link rel="canonical" href="' + base + '">'));
+  assert.ok(page.includes('<link rel="alternate" type="application/rss+xml" title="奶娃的博客" href="/blog/rss.xml">'));
+  assert.ok(page.includes('itemscope itemtype="https://schema.org/WebSite"'));
+  assert.ok(page.includes('<link itemprop="url" href="' + base + '">'));
+  assert.equal(meta('name'), meta('og:site_name'));
+  assert.equal(meta('alternateName'), 'Hi, Naiwa');
+  assert.equal(meta('og:type'), 'website');
+  assert.equal(meta('og:url'), base);
+  assert.equal(meta('twitter:card'), 'summary_large_image');
+  for (const prefix of ['og:', 'twitter:']) {
+    assert.equal(meta(prefix + 'title'), title);
+    assert.equal(meta(prefix + 'description'), meta('og:description'));
+    assert.equal(meta(prefix + 'image'), image);
+    assert.equal(meta(prefix + 'image:alt'), meta('og:image:alt'));
+  }
+  const webp = readFileSync(join(dir, 'release/assets/harbour.webp'));
+  assert.equal(webp.toString('ascii', 8, 16), 'WEBPVP8 ');
+  assert.equal(meta('og:image:type'), 'image/webp');
+  assert.equal(Number(meta('og:image:width')), webp.readUInt16LE(26) & 0x3fff);
+  assert.equal(Number(meta('og:image:height')), webp.readUInt16LE(28) & 0x3fff);
+  assert.doesNotMatch(page, /example\.com|<script\b(?![^>]*\bsrc=)/i);
+  assert.equal(read('release/robots.txt'), 'Sitemap: ' + base + 'sitemap.xml\n');
+  const sitemap = read('release/sitemap.xml');
+  assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>\s*<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]), [base]);
+  assert.doesNotMatch(sitemap, /<lastmod>|\/blog\/|\.json|example\.com/);
+});
+test('optional external links preserve safe new tabs, remove unused anchors and keep the template unchanged', t => {
+  for (const [args, expected] of [
+    [['Sample-520', 'FRIEND.example.NET'], ['https://github.com/Sample-520', 'https://friend.example.net/']],
+    [['a'.repeat(39)], ['https://github.com/' + 'a'.repeat(39)]],
+    [['', 'friend.example.net'], ['https://friend.example.net/']]
+  ]) {
+    const {run, read} = sandbox(t);
+    const original = read('dist/index.html');
+    const result = run('example.org', 'status.example.org', ...args);
+    assert.equal(result.status, 0, result.stderr);
+    const page = read('release/index.html');
+    const tags = [...page.matchAll(/<a\b[^>]*>/g)].map(m => m[0]);
+    assert.equal(tags.length, [...original.matchAll(/<a\b/g)].length - 2 + expected.length);
+    assert.doesNotMatch(page, /href="https:\/\/(?:friend\.example\.org|github\.com)\/"/);
+    for (const link of expected) {
+      const matched = tags.filter(tag => tag.includes('href="' + link + '"'));
+      assert.equal(matched.length, 1);
+      assert.match(matched[0], /\starget="_blank"/);
+      assert.match(matched[0], /\srel="noopener noreferrer"/);
+    }
+    assert.equal(read('dist/index.html'), original);
+  }
+});
+test('reject credentials, paths and malformed optional entries before creating output', t => {
+  const {dir, run} = sandbox(t);
+  const invalid = [
+    ...['-demo', 'demo-', 'two--parts', 'a'.repeat(40), 'a_b', 'a/b', 'a@b', 'x?y', 'u#v',
+      'https://github.com/example', 'user:password@example.org', 'a" target="x'].map(value => [value]),
+    ...['https://example.org', 'user:password@site.example', 'friend.example.org/path', 'friend.example.org:443',
+      'site.example?query', 'site.example#part', 'site.example\\path', '127.0.0.1', 'bad..com', ''].map(value => ['demo', value]),
+    ['demo', 'friend.example.org', 'extra']
+  ];
+  for (const args of invalid) {
+    assert.equal(run('example.org', 'status.example.org', ...args).status, 1, JSON.stringify(args));
+    assert.equal(existsSync(join(dir, 'release')), false);
+  }
 });
 test('accept only distinct host names, never paths or private link credentials', t => {
   const {dir, run} = sandbox(t);
@@ -53,8 +135,8 @@ test('accept only distinct host names, never paths or private link credentials',
 test('keep templates anonymous and headers in sync', () => {
   const read = f => readFileSync(join(root, f), 'utf8');
   const html = read('dist/index.html');
-  assert.deepEqual([...html.matchAll(/href="https:\/\/([^"]+)"/g)].map(m => m[1]),
-    ['example.com/', 'status.example.com/']);
+  assert.deepEqual([...html.matchAll(/href="https:\/\/([^"]+)"/g)].map(m => m[1]).sort(),
+    ['example.com/', 'example.com/', 'friend.example.org/', 'github.com/', 'status.example.com/']);
   const headers = read('dist/_headers');
   const config = read('deploy/Caddyfile.example');
   assert.ok(config.includes('/assets/harbour-day.webp'));
