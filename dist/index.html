@@ -9,8 +9,8 @@
   <meta name="referrer" content="no-referrer">
   <link rel="canonical" href="https://example.com/">
   <link rel="icon" type="image/svg+xml" href="/assets/naiwa.svg">
-  <script src="/main.js?v=motion-1"></script>
-  <link rel="stylesheet" href="/main.css?v=motion-1">
+  <script src="/main.js?v=visits-1"></script>
+  <link rel="stylesheet" href="/main.css?v=visits-1">
   <link rel="stylesheet" href="/shortcuts.css?v=daynight-1">
   <script defer src="/shortcuts.js?v=2"></script>
 </head>
@@ -77,7 +77,23 @@
         <span class="copy"><strong>我的收藏</strong><span>管理本机常用链接</span></span>
       </button>
     </nav>
-    <footer>hinaiwa版权所有</footer>
+    <footer>
+      <div id="visitors" role="group" aria-label="导航站访问统计" hidden>
+        <span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>
+          当前在线 <strong>—</strong>
+        </span>
+        <span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M16 4a4 4 0 0 1 0 8m2 2a5 5 0 0 1 4 5v1"/></svg>
+          今日访客 <strong>—</strong>
+        </span>
+        <span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          累计人次 <strong>—</strong>
+        </span>
+      </div>
+      hinaiwa版权所有
+    </footer>
   </main>
 </body>
 </html>

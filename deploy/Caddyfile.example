@@ -8,7 +8,7 @@ http://:8080 {
   root * /srv/navigation/current
   header {
     -Server
-    Content-Security-Policy "default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'none'; frame-src 'none'; frame-ancestors 'none'; worker-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests"
+    Content-Security-Policy "default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'none'; frame-src 'none'; frame-ancestors 'none'; worker-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests"
     Strict-Transport-Security "max-age=31536000"
     X-Content-Type-Options "nosniff"
     X-Frame-Options "DENY"
@@ -33,6 +33,27 @@ http://:8080 {
       header @pages Cache-Control "public, max-age=0, must-revalidate, no-transform"
       header @art Cache-Control "public, max-age=86400"
       encode zstd gzip
+      # Optional. Remove this block on static-only deployments.
+      route /visitors.json {
+        request_body {
+          max_size 1B
+        }
+        header >Cache-Control "private, no-store"
+        header >CDN-Cache-Control "no-store"
+        reverse_proxy unix//run/navigation-visitors/visitors.sock {
+          header_up -Cookie
+          header_up -Authorization
+          header_up -Proxy-Authorization
+          header_up -Cf-Access-*
+          header_up -X-Forwarded-For
+          header_up -Referer
+          transport http {
+            dial_timeout 1s
+            response_header_timeout 3s
+            keepalive off
+          }
+        }
+      }
       file_server @files
       import blog.caddy
     }

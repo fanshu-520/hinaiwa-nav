@@ -96,9 +96,68 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ev.key === 'Escape' && page.classList.contains('quiet'))
             setScenery(false);
     });
+    startVisitors();
     startHarbour(document.querySelector('#sky'), document.querySelector('#view'), document.querySelector('#motion'));
     revealOnScroll('.tile');
 });
+function startVisitors() {
+    const strip = document.querySelector('#visitors');
+    if (!strip)
+        return;
+    const fields = strip.querySelectorAll('strong');
+    const format = new Intl.NumberFormat('zh-CN');
+    let timer;
+    let request;
+    async function refresh(count) {
+        if (document.visibilityState !== 'visible')
+            return;
+        timer = window.setTimeout(() => refresh(true), count ? 30000 : 5000);
+        request?.abort();
+        const controller = request = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 4000);
+        try {
+            const response = await fetch('/visitors.json', {
+                credentials: 'omit', cache: 'no-store', mode: 'same-origin', redirect: 'error',
+                headers: count ? { 'X-Naiwa-Visit': '1' } : {}, signal: controller.signal
+            });
+            if (!response.ok)
+                throw new Error('Visitor service unavailable');
+            const data = await response.json();
+            const values = [data.online, data.today, data.total];
+            if (!values.every(n => Number.isSafeInteger(n) && n >= 0))
+                throw new Error('Invalid counts');
+            if (request !== controller || controller.signal.aborted)
+                return;
+            fields.forEach((field, i) => { field.textContent = format.format(values[i]); });
+            strip.hidden = false;
+        }
+        catch {
+            if (request === controller)
+                strip.hidden = true;
+        }
+        finally {
+            clearTimeout(timeout);
+            if (request === controller)
+                request = undefined;
+        }
+    }
+    function stop() {
+        clearTimeout(timer);
+        timer = undefined;
+        request?.abort();
+        request = undefined;
+    }
+    function resume() {
+        if (document.visibilityState !== 'visible')
+            stop();
+        else if (timer === undefined)
+            void refresh(false);
+    }
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pagehide', stop);
+    window.addEventListener('pageshow', resume);
+    resume();
+}
 function revealOnScroll(selector) {
     const root = document.documentElement;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
