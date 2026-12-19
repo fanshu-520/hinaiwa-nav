@@ -80,6 +80,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     tick();
     window.setInterval(tick, 1000);
+    const years = document.querySelector('[data-years]');
+    if (years) {
+        const year = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Hong_Kong' }).format(new Date());
+        if (Number(year) > 2026)
+            years.textContent = '2026–' + year;
+    }
     const mode = document.querySelector('#mode');
     const page = document.querySelector('.page');
     const nav = document.querySelector('nav');
