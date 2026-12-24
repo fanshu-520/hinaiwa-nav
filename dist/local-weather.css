@@ -21,6 +21,7 @@
   position: relative;
   flex: none;
   width: max-content;
+  min-width: 178px;
   max-width: 238px;
 }
 #local-weather, #local-network {
@@ -44,7 +45,6 @@
   background: transparent;
   border-radius: inherit;
 }
-#local-weather:not([data-mode="empty"]) { min-width: 172px; }
 #local-weather .lw-open:hover { background: var(--lw-wash); }
 #local-weather .lw-symbol { flex: none; width: var(--lw-icon); }
 :is(#local-weather, #local-weather-dialog) .lw-symbol svg {
@@ -73,12 +73,14 @@
   left: calc(var(--lw-pad) + var(--lw-icon) + var(--lw-gap));
   bottom: 4px;
   color: var(--lw-muted);
-  font: 11px/14px system-ui, sans-serif;
+  font: 12px/14px system-ui, sans-serif;
 }
 #local-weather .lw-sources a + a::before { content: "·"; margin: 0 4px; }
 #local-weather .lw-sources a:hover { text-decoration: underline; }
 #local-weather .lw-sources a:focus-visible { outline-offset: 1px; }
 #local-weather .lw-hk { pointer-events: none; }
+/* A thumb meant for the badge should not leave the site. The dialog has the same links. */
+@media (pointer: coarse) { #local-weather .lw-sources { pointer-events: none; } }
 
 /* Keep the full clock row in place and use the free corner above the greeting. */
 @media (max-width: 880px) {
@@ -95,7 +97,7 @@
     --lw-icon: 21px;
     --lw-gap: 5px;
   }
-  #local-weather:not([data-mode="empty"]) { min-width: 0; width: calc(33vw - 8px); }
+  #local-weather { min-width: 0; width: calc(33vw - 8px); }
   #local-weather .lw-line { gap: 4px; font-size: 13px; }
   #local-weather .lw-temp { font-size: 14px; }
   #local-weather .lw-sky { font-size: 12px; overflow: hidden; text-overflow: ellipsis; max-width: 3em; }
@@ -103,16 +105,14 @@
   #local-weather .lw-sources a + a::before { content: none; }
 }
 @media (max-width: 500px) and (max-height: 710px) {
-  #local-weather { max-width: calc(88vw - min(43vw, 195px) - 24px); }
-  #local-weather:not([data-mode="empty"]) { width: min(185px, 100%); }
+  #local-weather { width: min(185px, 100%); min-width: 136px; max-width: calc(88vw - min(43vw, 195px) - 24px); }
 }
 @media (max-width: 380px) and (max-height: 710px) {
-  #local-weather { --lw-pad: 6px; --lw-icon: 20px; --lw-gap: 4px; }
-  #local-weather .lw-sky { display: none; }
-  #local-weather .lw-hk { font-size: 10px; }
+  #local-weather { --lw-pad: 6px; --lw-icon: 20px; --lw-gap: 4px; min-width: 112px; }
+  #local-weather :is(.lw-sky, .lw-hk span) { display: none; }
 }
 @media (max-width: 410px) and (orientation: landscape) {
-  #local-weather { max-width: calc(88vw - 198px); }
+  #local-weather { min-width: 0; max-width: calc(88vw - 198px); }
   #local-weather .lw-sky { display: none; }
   #local-weather :is(.lw-hk, .lw-sources) { left: 50%; transform: translateX(-50%); }
 }
@@ -158,7 +158,7 @@
 #local-weather-dialog .lw-now strong { color: var(--lw-accent); font-size: 1.65rem; font-variant-numeric: tabular-nums; }
 #local-weather-dialog .lw-now span:last-child { font-size: .925rem; }
 #local-weather-dialog :is(.lw-time, .lw-cite) { color: var(--lw-muted); font-size: .825rem; }
-#local-weather-dialog .lw-cite a { color: var(--lw-ink); text-decoration: underline; text-underline-offset: 2px; }
+#local-weather-dialog .lw-cite a { padding-block: 4px; color: var(--lw-ink); text-decoration: underline; text-underline-offset: 2px; }
 #local-weather-dialog .lw-status { color: var(--lw-accent); }
 #local-weather-dialog .lw-status:empty { display: none; }
 #local-weather-dialog .lw-refresh {
@@ -239,12 +239,17 @@
 @media (max-width: 880px) and (max-height: 710px) {
   #local-badges { flex-direction: column; align-items: flex-end; gap: 4px; }
 }
+@media (min-width: 451px) and (max-width: 500px) and (max-height: 710px) {
+  #local-badges { top: calc(100% + 3px); gap: 2px; }
+  #local-network { height: 36px; }
+}
 @media (max-width: 450px) and (max-height: 710px) {
   #local-badges { top: calc(100% + 4px); gap: 3px; }
   #local-network { height: 28px; }
 }
 @media (max-width: 365px) and (max-height: 600px) {
   #local-badges { top: calc(100% + 3px); gap: 2px; }
+  #local-weather .lw-open { height: 34px; }
   #local-network { height: 24px; }
 }
 @media (max-width: 375px) and (orientation: landscape) {

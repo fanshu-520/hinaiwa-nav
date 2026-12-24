@@ -10,7 +10,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .page{position:relative;isolation:isolate;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;overflow:hidden}
 .scene,#view,.scene canvas,.scene:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .scene{z-index:-1;background:linear-gradient(#1d2788 0%,#4e4bb1 31%,#e681ac 56%,#0d1232 85%);overflow:hidden}
-#view{background:url("/assets/harbour.webp") 78% 76%/cover no-repeat}
+#view{background:url("/assets/harbour.webp") 78% 76%/cover no-repeat;background-image:image-set(url("/assets/harbour.avif") type("image/avif"),url("/assets/harbour.webp") type("image/webp"))}
 .scene:after{content:"";background:linear-gradient(180deg,#0d0c521c,transparent 47%,transparent 72%,#070d2866 100%)}
 header,nav{width:calc(100% - 2 * var(--gutter));margin-inline:auto;display:flex;align-items:center;justify-content:space-between}
 header{position:relative;z-index:2;padding-top:max(3.65svh,env(safe-area-inset-top),23px)}
@@ -21,6 +21,7 @@ header{position:relative;z-index:2;padding-top:max(3.65svh,env(safe-area-inset-t
 .tools{gap:1.45rem}
 .place{font-size:.92rem;letter-spacing:.02em;gap:.42rem;color:#f7f7ff;text-shadow:0 2px 8px #1b1b62}
 .place time{font:600 1rem/1.5 "SFMono-Regular",Consolas,monospace;letter-spacing:.04em;margin-left:.28rem;font-variant-numeric:tabular-nums}
+[data-theme] .place time{min-width:8.6ch}
 .scenery{padding:10px;border-radius:50%;background:#17206c44;border:1px solid #e0e7ff57;justify-content:center;transition:background .18s,transform .22s}
 .scenery:hover{background:#868bea50;transform:scale(1.05)}
 .theme-control{display:flex;flex:none;align-items:stretch;height:42px;border-radius:24px;color:#ffdf70;background:#17206c77;border:1px solid #e0e7ff70}
@@ -84,8 +85,9 @@ nav{display:grid;gap:clamp(14px,1.5vw,30px);grid-template-columns:repeat(3,minma
  .place{gap:.28rem;font-size:.875rem}
  .place svg{width:16px;height:16px}
  .place time{font-size:.9rem;letter-spacing:0;margin-left:.18rem}
- .tools{gap:10px}.scenery{padding:8px}
- .theme-control{height:38px}.theme-control button{width:38px}
+ [data-theme] .place time{min-width:8ch}
+ .tools{gap:10px}.scenery{padding:9px}
+ .theme-control{height:40px}.theme-options{width:34px}
  .scene{height:calc(100% - 10rem);min-height:395px}
  #view{background-position:91% 70%}
  .scene:after{background:linear-gradient(180deg,#12165a47,transparent 50%,transparent 76%,#0c102e 99%)}
@@ -109,7 +111,7 @@ nav{display:grid;gap:clamp(14px,1.5vw,30px);grid-template-columns:repeat(3,minma
 @media(max-width:460px){
  .tools{gap:8px}
  .place{display:grid;justify-items:center;gap:0}
- .place:before{font-size:.68rem;line-height:1.2;letter-spacing:.09em}
+ .place:before{font-size:.75rem;line-height:1.2;letter-spacing:.09em}
  .place time{margin:0}
 }
 @media(max-width:407px){.brand span{display:none}}
@@ -150,7 +152,7 @@ footer{font-size:.8rem;text-align:center;font-weight:450;letter-spacing:.045em;c
 :root[data-theme="light"]{color-scheme:light;--cream:#182958;--gold:#402c96;--paper:#eef5fc}
 [data-theme="light"] body{background:var(--paper)}
 [data-theme="light"] .scene{background:linear-gradient(#b5e1ff 0%,#e9f8ff 55%,var(--paper) 92%)}
-[data-theme="light"] #view{background-image:url("/assets/harbour-day.webp")}
+[data-theme="light"] #view{background-image:url("/assets/harbour-day.webp");background-image:image-set(url("/assets/harbour-day.avif") type("image/avif"),url("/assets/harbour-day.webp") type("image/webp"))}
 [data-theme="light"] .scene:after{background:linear-gradient(180deg,#eef8ff94,transparent 40%,transparent 73%,#eef5fcf5)}
 [data-theme="light"] .quiet .scene:after{background:none}
 [data-theme="light"] :is(.brand,.place,.hello p),[data-theme="light"] .place:before{color:var(--cream);text-shadow:none}
@@ -175,10 +177,13 @@ footer{font-size:.8rem;text-align:center;font-weight:450;letter-spacing:.045em;c
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .play,.still .pause{display:none}.still .play{display:block}
-.tools{gap:12px}.place{margin-right:7px}
+.tools{flex:1;justify-content:flex-end;gap:12px}.place{margin-right:7px}
+/* main.js sets the theme before the first paint. From then on, hold the space its controls will take. */
+[data-theme] .tools>[hidden]{display:flex!important;visibility:hidden}
+:root:not([data-theme]) #visitors{display:none}
 /* Keep the cards and the harbour in place while the footer figures load. */
 .page{--visits:0px;--scroll-room:42px;--crop:0px;--footer-extra:31px}
-.page:has(#visitors:not([hidden])){--visits:48px}
+[data-theme] .page:has(#visitors:not([hidden])){--visits:48px}
 .page:not(.quiet){min-height:calc(100svh + var(--scroll-room) + var(--visits) + var(--footer-extra))}
 .page:not(.quiet) .scene{height:calc(100% - var(--crop) - var(--visits) - var(--footer-extra))}
 @media(min-width:801px) and (min-aspect-ratio:1/1){
@@ -195,7 +200,7 @@ footer{font-size:.8rem;text-align:center;font-weight:450;letter-spacing:.045em;c
 [data-theme="light"] #visitors svg{stroke:#3064be}
 [data-theme="light"] #visitors span:first-child svg{stroke:#008665}
 @media(max-width:640px){
-  .page:has(#visitors:not([hidden])){--visits:66px}
+  [data-theme] .page:has(#visitors:not([hidden])){--visits:66px}
   #visitors{display:grid;width:min(calc(100% - 2 * var(--gutter)),380px);grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 0}
   #visitors span{display:grid;grid-template-columns:auto auto;gap:2px 5px;justify-content:center;padding-inline:0;font-size:.75rem}
   #visitors strong{grid-column:1/-1}
@@ -237,9 +242,9 @@ footer .site-colophon{--ink:var(--cream);--muted:#c8d2ed;border-top:1px solid #c
 @media(max-width:500px) and (max-height:680px){
   .page{--crop:13rem}
 }
-@media(max-width:425px){
+@media(max-width:450px){
   .brand span{display:none}.brand{font-size:1rem}.brand img{width:28px;height:28px;margin-right:5px}
-  .tools{gap:5px}.scenery{padding:7px}.theme-options{width:28px}
+  .tools{gap:5px}
 }
 @media(max-width:379px){.brand{font-size:0}.brand img{margin:0}}
 @media(max-width:330px){.tools{gap:4px}.place time{font-size:.78rem}}
@@ -257,3 +262,10 @@ footer .site-colophon{--ink:var(--cream);--muted:#c8d2ed;border-top:1px solid #c
   :root:not(.still) :is(.tile,.card):is(.float-up,.float-in):nth-child(3n){animation-delay:.13s}
   :is(.float-up,.float-in):focus-visible{animation:none!important}
 }
+/* 404.html uses this sheet alone: no script, no other links, no footer. */
+.page.lost{--scroll-room:0px;--crop:0px;--footer-extra:0px}
+.lost .brand{font-size:1.1rem;letter-spacing:.02em}.lost .brand img{margin-right:.5rem}
+.lost h1{width:auto;font-size:clamp(2.2rem,5.2vw,4.2rem);font-weight:750;letter-spacing:.04em}
+.lost .hello p{letter-spacing:.06em}
+.lost nav{grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:max(var(--bottom),env(safe-area-inset-bottom))}
+@media(max-width:800px),(max-aspect-ratio:1/1){.lost nav{grid-template-columns:1fr;padding-bottom:max(1.6rem,env(safe-area-inset-bottom))}}

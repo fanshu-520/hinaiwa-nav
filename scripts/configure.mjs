@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
-// Usage: node scripts/configure.mjs example.org status.example.org [github-login [friend.example.org]]
+// Usage: node scripts/configure.mjs example.org status.example.org [github-login [friend.example.org]] [--boards honey.example.org oci.example.org]
 const args = process.argv.slice(2);
 function hostname(raw) {
   if (!raw || raw.length > 253 || !/^[a-z0-9.-]+$/i.test(raw)) return false;
@@ -11,6 +11,14 @@ function hostname(raw) {
   if (!labels.every(s => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(s))) return false;
   try { return new URL('https://' + raw).hostname === raw.toLowerCase(); }
   catch { return false; }
+}
+let honey, oci;
+if (args.at(-3) === '--boards') {
+  [, honey, oci] = args.splice(-3);
+  if (![honey, oci].every(hostname) || honey.toLowerCase() === oci.toLowerCase()) {
+    console.error('请提供两个不同的看板域名。');
+    process.exit(1);
+  }
 }
 const [, , login, friend] = args;
 if (args.length < 2 || args.length > 4 || !args.slice(0, 2).every(hostname)
@@ -34,11 +42,11 @@ const base = fileURLToPath(new URL('../', import.meta.url));
 const output = join(base, 'release');
 if (existsSync(output)) throw new Error('release/ 已存在。请先移动上次生成的目录，以免覆盖。');
 const files = [
-  'index.html', '_headers', 'main.css', 'shortcuts.css', 'main.js', 'shortcuts.js',
+  'index.html', '404.html', '_headers', 'main.css', 'shortcuts.css', 'main.js', 'shortcuts.js',
   'scene.js', 'scene.css', 'portal.js', 'portal.css', 'local-weather.css', 'local-weather.js', 'local-network.js',
   'maps.js', 'maps.css', 'install.js', 'install.css', 'sw.js', 'manifest.webmanifest',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/world.svg',
-  'assets/harbour.webp', 'assets/harbour-day.webp', 'assets/naiwa.svg', 'assets/hi.svg', 'assets/icons.svg'
+  'assets/harbour.avif', 'assets/harbour-day.avif', 'assets/harbour.webp', 'assets/harbour-day.webp', 'assets/naiwa.svg', 'assets/hi.svg', 'assets/icons.svg'
 ];
 for (const dir of ['dist', 'dist/assets']) {
   if (!lstatSync(join(base, dir)).isDirectory()) throw new Error('需要真实的模板目录');
@@ -75,6 +83,9 @@ page = replaceOne(page, /(?<=<meta name="twitter:image" content="https:\/\/)[a-z
 page = replaceOne(page, /(?<=<a class="tile probe" href="https:\/\/)[a-z0-9.-]+(?=\/")/gi, status);
 page = optionalLink(page, 'https://github.com/', login && 'https://github.com/' + login);
 page = optionalLink(page, 'https://friend.example.org/', friend && 'https://' + friend.toLowerCase() + '/');
+page = optionalLink(page, 'https://honey.example.org/', honey && 'https://' + honey.toLowerCase() + '/');
+page = optionalLink(page, 'https://oci.example.org/', oci && 'https://' + oci.toLowerCase() + '/');
+if (!honey) page = replaceOne(page, /<div class="direct boards"[^>]*>\s*<\/div>/g, '');
 page = replaceOne(page, /(?<=>)[a-z0-9-]+<span>\.[a-z0-9.-]+<\/span>(?=<\/div>)/gi,
   home.slice(0, dot) + '<span>' + home.slice(dot) + '</span>');
 const ts = replaceOne(source, /(?<=placeholder: 'https:\/\/)[a-z0-9.-]+(?=')/gi, home);

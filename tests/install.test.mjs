@@ -9,8 +9,8 @@ const origin = 'https://nav.example.org';
 const swSource = dist('sw.js');
 const uiSource = dist('install.js');
 
-function worker() {
-  const events = {};
+function worker(seen = []) {
+  const events = {}, sent = [];
   const archive = new Map();
   const removed = [];
   const requested = [];
@@ -23,7 +23,9 @@ function worker() {
           requested.push(req);
           archive.set(req.url, {key, body:'offline ' + req.url});
         }
-      }};
+      },
+      match: async path => archive.get(new URL(path, origin).href),
+      put: async (path, response) => { archive.set(new URL(path, origin).href, {key, headers:response.headers, body:await response.text()}); }};
     },
     keys: async () => pool,
     delete: async key => { removed.push(key); },
@@ -33,6 +35,7 @@ function worker() {
     }
   };
   let online = true;
+  const answers = {};
   const env = {
     self: {
       location: {origin},
@@ -43,9 +46,13 @@ function worker() {
       constructor(path, config) { super(new URL(path, origin), config); }
     },
     URL, caches,
-    fetch: async () => {
+    fetch: async req => {
+      sent.push(req);
+      if (req.cache === 'only-if-cached' && !seen.includes(new URL(req.url).pathname)) throw new TypeError('not in the browser cache');
       if (!online) throw new Error('offline');
-      return 'online';
+      const answer = answers[new URL(req.url).pathname];
+      if (answer) return answer;
+      return /\/harbour[^/]*$/.test(req.url) ? new Response('picture ' + new URL(req.url).pathname) : 'online';
     }
   };
   runInNewContext(swSource, env);
@@ -56,7 +63,7 @@ function worker() {
     return job;
   }
   return {
-    requested, removed,
+    requested, removed, sent, answers,
     install: () => fire('install'),
     activate: () => fire('activate'),
     offline: () => { online = false; },
@@ -85,12 +92,12 @@ test('only an anonymous static shell is precached and older app caches retire al
     assert.equal(url.origin, origin);
     assert.equal(req.credentials, 'omit');
     assert.equal(req.redirect, 'error');
-    assert.match(url.pathname, /^\/(?:|manifest\.webmanifest|local-network\.js|(?:main|maps|scene|portal|shortcuts|install|local-weather)\.(?:css|js)|assets\/(?:icon-(?:192|512)\.png|harbour(?:-day)?\.webp|(?:icons|hi|world|naiwa)\.svg))$/);
+    assert.match(url.pathname, /^\/(?:|manifest\.webmanifest|local-network\.js|(?:main|maps|scene|portal|shortcuts|install|local-weather)\.(?:css|js)|assets\/(?:icon-(?:192|512)\.png|(?:icons|hi|world|naiwa)\.svg))$/);
   }
-  const staticPaths = new Set(sw.requested.map(req => new URL(req.url).pathname));
+  const staticURLs = new Set(sw.requested.map(req => req.url));
   const html = dist('index.html');
-  for (const [, path] of html.matchAll(/(?:src|href)="(\/[^"?#]+\.(?:js|css|webmanifest|png|svg))/g)) {
-    if (!path.startsWith('/blog/')) assert.ok(staticPaths.has(path), path);
+  for (const [, path] of html.matchAll(/(?:src|href)="(\/[^"?#]+\.(?:js|css|webmanifest|png|svg)(?:\?[^"#]*)?)/g)) {
+    if (!path.startsWith('/blog/')) assert.ok(staticURLs.has(origin + path), path);
   }
 });
 
@@ -100,10 +107,11 @@ test('offline fallback covers home and scripts only, always prefers remote respo
   assert.equal(await sw.request('/'), 'online');
   sw.offline();
   for (const home of ['/', '/index.html']) assert.equal(await sw.request(home), 'offline ' + origin + '/');
-  assert.match(await sw.request('/main.js?v=harbour-5', 'same-origin'), /offline .*main\.js/);
+  const main = dist('index.html').match(/src="(\/main\.js\?v=[^"]+)"/)[1];
+  assert.match(await sw.request(main, 'same-origin'), /offline .*main\.js/);
   assert.match(await sw.request('/assets/world.svg', 'same-origin'), /offline .*world\.svg/);
   for (const path of ['/blog/', '/blog/rss.xml', '/visitors.json', '/atlas.json', '/ip.json', '/sw.js',
-    '/local-weather.json', '/harbour.json', '/network.json',
+    '/local-weather.json', '/harbour.json', '/network.json', '/account/', '/account/owner/', '/account/owner/session',
     '/?private=data', '/main.js?auth=private', '/assets/unlisted.svg', 'https://another.example/main.js']) {
     assert.equal(sw.request(path), undefined);
     assert.equal(sw.request(path, 'same-origin'), undefined);
@@ -111,6 +119,39 @@ test('offline fallback covers home and scripts only, always prefers remote respo
   assert.equal(sw.request('/main.js', 'same-origin', {method:'POST'}), undefined);
   assert.equal(sw.request('/', 'navigate', {headers:new Headers({authorization:'test'})}), undefined);
   assert.equal(sw.request('/assets/hi.svg', 'same-origin', {headers:new Headers({range:'bytes=1-7'})}), undefined);
+});
+
+test('large backgrounds are copied from what the visitor has seen, never downloaded again', async () => {
+  const sw = worker(['/assets/harbour.avif']);
+  await sw.install();
+  assert.ok(sw.sent.length >= 2);
+  for (const req of sw.sent) assert.equal(req.cache, 'only-if-cached', req.url);
+  assert.ok(sw.requested.every(req => !/harbour/.test(new URL(req.url).pathname)));
+  const live = await sw.request('/assets/harbour-day.webp', 'no-cors');
+  assert.equal(await live.text(), 'picture /assets/harbour-day.webp');
+  await setImmediate();
+  sw.offline();
+  for (const seen of ['harbour.avif', 'harbour-day.webp']) assert.equal(await sw.request('/assets/' + seen, 'no-cors'), 'picture /assets/' + seen);
+  await assert.rejects(sw.request('/assets/harbour.webp', 'no-cors'), /offline/);
+  assert.equal(sw.request('/assets/harbour.avif?other=1', 'no-cors'), undefined);
+});
+
+test('a changed picture replaces the copy, errors and redirects do not, WebP stands in for a missing AVIF', async () => {
+  const path = '/assets/harbour.avif', sw = worker([path, '/assets/harbour-day.webp']);
+  await sw.install();
+  const answer = async (body, init, more = {}) => {
+    sw.answers[path] = Object.assign(new Response(body, init), more);
+    await sw.request(path, 'no-cors');
+    await setImmediate();
+  };
+  await answer('changed', {headers:{etag:'"2"'}});
+  await answer('missing', {status:404, headers:{etag:'"3"'}});
+  await answer('part', {status:206, headers:{etag:'"4"'}});
+  await answer('elsewhere', {headers:{etag:'"5"'}}, {clone: () => ({status:200, redirected:true, headers:new Headers({etag:'"5"'}), text: async () => 'elsewhere'})});
+  delete sw.answers[path];
+  sw.offline();
+  assert.equal(await sw.request(path, 'no-cors'), 'changed');
+  assert.equal(await sw.request('/assets/harbour-day.avif', 'no-cors'), 'picture /assets/harbour-day.webp');
 });
 
 function page(stage, existing) {
@@ -167,6 +208,8 @@ test('register the fixed worker from stage three on, without replacing an unrela
 
 test('manifest launches at home and icon sizes match PNG headers', () => {
   const manifest = JSON.parse(dist('manifest.webmanifest'));
+  assert.equal(manifest.name, 'Hi, Naiwa · 奶蛙导航');
+  assert.equal(manifest.short_name, '奶蛙导航');
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.display, 'standalone');
   assert.deepEqual(manifest.icons.map(icon => icon.sizes), ['192x192','512x512']);

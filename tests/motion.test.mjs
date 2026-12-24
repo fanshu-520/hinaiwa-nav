@@ -9,8 +9,8 @@ const file = existsSync(nav) ? nav : new URL('../public/ui.js', import.meta.url)
 const source = readFileSync(file, 'utf8').match(/^function startHarbour\([\s\S]*?^}/m)?.[0];
 assert.ok(source, 'Missing startHarbour in ' + file.pathname);
 
-function scene(reduced = false) {
-  const frames = new Map(), events = {}, paints = {sky: [], water: []};
+function scene(reduced = false, slow = false) {
+  const frames = new Map(), events = {}, paints = {sky: [], water: []}, art = [];
   let id = 0, now = 0, saved = null;
   const listen = (type, fn) => { events[type] = fn; };
   const observer = type => class {
@@ -26,7 +26,10 @@ function scene(reduced = false) {
   const ctx = {clearRect() {}, setTransform() {}, save() {}, restore() {}};
   const env = {
     document, canvas, background, button, addEventListener: listen, devicePixelRatio: 1,
-    matchMedia: () => media, getComputedStyle: () => ({backgroundPosition: '78% 76%'}),
+    matchMedia: () => media,
+    getComputedStyle: () => ({backgroundPosition: '78% 76%',
+      backgroundImage: 'url("https://nav.example.org/' + root.dataset.theme + '.webp")'}),
+    Image: class { set src(url) { this.url = url; art.push(this); if (!slow) this.onload(); } },
     localStorage: {getItem: () => saved, setItem: (_, value) => { saved = value; }},
     ResizeObserver: observer('resize'), IntersectionObserver: observer('intersect'),
     MutationObserver: observer('theme'),
@@ -39,7 +42,7 @@ function scene(reduced = false) {
   const inView = value => events.intersect([{isIntersecting: value}]);
   inView(true);
   return {
-    inView, paints, frames,
+    inView, paints, frames, art,
     click() { events.click(); },
     sync(value) { saved = value; events.storage({key: 'naiwa:still', newValue: value}); },
     reduce(value) { media.matches = value; events.change(); },
@@ -85,6 +88,26 @@ test('pause survives theme changes and the loop sleeps in hidden or offscreen ta
   s.advance();
   s.inView(false);
   assert.equal(s.frames.size, 0);
+});
+
+test('ornaments wait for the painting of the current theme', () => {
+  const s = scene(false, true);
+  assert.equal(s.art[0].url, 'https://nav.example.org/light.webp');
+  assert.equal(s.frames.size, 0);
+  s.theme('dark');
+  s.art[0].onload();
+  assert.equal(s.frames.size, 0, 'the first painting is no longer shown');
+  s.art[1].onload();
+  s.advance();
+  s.theme('dark'); // Dusk and night share one painting.
+  s.advance();
+  assert.equal(s.art.length, 2);
+});
+
+test('a painting that cannot be shown does not stop the ornaments', () => {
+  const s = scene(false, true);
+  s.art[0].onerror();
+  s.advance();
 });
 
 test('cross-tab changes and system motion preference are both respected', () => {

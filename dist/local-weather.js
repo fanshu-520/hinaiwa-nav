@@ -134,7 +134,9 @@
     const credits = el(badge, 'span', 'lw-sources');
     link(credits, 'DB-IP', locationSource);
     link(credits, 'Open-Meteo', weatherSource);
-    const hk = el(badge, 'span', 'lw-hk', '备用 · 香港天文台');
+    const hk = el(badge, 'span', 'lw-hk', '备用 ·\u00a0');
+    el(hk, 'span', '', '香港');
+    hk.append('天文台');
     tools.prepend(badge);
     const dialog = el(document.body, 'dialog', '');
     dialog.id = 'local-weather-dialog';

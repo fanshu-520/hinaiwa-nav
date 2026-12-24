@@ -102,8 +102,16 @@ document.addEventListener('DOMContentLoaded', () => {
         time.dateTime = now.toISOString();
         time.textContent = hkt.format(now);
     }
-    tick();
-    window.setInterval(tick, 1000);
+    let ticking;
+    function runClock() {
+        clearInterval(ticking);
+        if (document.hidden)
+            return;
+        tick();
+        ticking = window.setInterval(tick, 1000);
+    }
+    runClock();
+    document.addEventListener('visibilitychange', runClock);
     const years = document.querySelector('[data-years]');
     if (years) {
         const year = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Hong_Kong' }).format(new Date());
@@ -266,6 +274,7 @@ function startHarbour(canvas, background, button) {
     const waterfront = createWaterfront(ctx);
     const stage = typeof createNaiwaScene === 'function' ? createNaiwaScene(ctx, background) : null;
     let stopped = reduced.matches, visible = false, frame = 0;
+    let painting = '', ready = false;
     let last = -1, next = 0, seconds = 0, interval = 1000 / 30;
     let width = 0, height = 0, left = 0, top = 0, scale = 1;
     try {
@@ -319,12 +328,26 @@ function startHarbour(canvas, background, button) {
         stage?.pause(stopped);
         button.title = stopped ? '开启动效' : '暂停动效';
         button.setAttribute('aria-label', button.title);
-        if (!stopped && visible && !document.hidden)
+        if (!stopped && visible && ready && !document.hidden)
             frame = requestAnimationFrame(paint);
+    }
+    function follow() {
+        const url = /url\("?(.+?)"?\)/.exec(getComputedStyle(background).backgroundImage)?.[1] || '';
+        if (url !== painting) {
+            painting = url;
+            ready = false;
+            const art = new Image();
+            art.onload = art.onerror = () => { if (url === painting) {
+                ready = true;
+                schedule();
+            } };
+            art.src = url;
+        }
+        schedule();
     }
     new ResizeObserver(fit).observe(background);
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); }).observe(canvas);
-    new MutationObserver(schedule).observe(root, { attributeFilter: ['data-theme', 'data-period'] });
+    new MutationObserver(follow).observe(root, { attributeFilter: ['data-theme', 'data-period'] });
     document.addEventListener('visibilitychange', schedule);
     reduced.addEventListener('change', () => {
         stopped = reduced.matches;
@@ -350,7 +373,7 @@ function startHarbour(canvas, background, button) {
         schedule();
     });
     fit();
-    schedule();
+    follow();
 }
 function createSky(ctx) {
     let seed = 128;

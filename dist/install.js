@@ -27,9 +27,9 @@
     help.append(title, copy, offline, done);
     document.body.append(help);
     function guide() {
-        title.textContent = installed ? '已安装奶娃导航' : '把维港带到桌面';
+        title.textContent = installed ? '已安装奶蛙导航' : '把维港带到桌面';
         if (installed)
-            copy.textContent = '下次从桌面图标直接打开奶娃导航。';
+            copy.textContent = '下次从桌面图标直接打开奶蛙导航。';
         else if (appleMobile)
             copy.textContent = '在 Safari 中点「分享」，选择「添加到主屏幕」，然后点「添加」。';
         else if (android)

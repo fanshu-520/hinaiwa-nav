@@ -12,6 +12,7 @@
         star: 'M12 2l3 6.5 7 .9-5 5 1.3 7L12 18l-6.3 3.4 1.3-7-5-5 7-.9Z',
         book: 'M4 4h6l2 2 2-2h6v15h-6l-2 2-2-2H4Zm8 2v15',
         heart: 'M2 12h5l3-8 4 16 3-8h5',
+        lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14.5v2',
         pen: 'M5 15 16 4q2-2 4 0t0 4L9 19l-6 2Zm9-9 4 4',
         frog: 'M7 9V7m10 2V7M6 14q6 7 12 0M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0',
         cup: 'M3 8h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Zm14 1h2a3 3 0 0 1 0 6h-2M7 2v2m5-2v2',
@@ -58,6 +59,7 @@
     }
     function notice(message) {
         const toast = get('toast');
+        (dialog.open ? dialog : document.body).append(toast);
         toast.textContent = message;
         toast.hidden = false;
         clearTimeout(toastTimer);
@@ -65,6 +67,7 @@
     }
     function readJournal() {
         return journal ??= new Promise(resolve => {
+            loading = true;
             const req = new XMLHttpRequest();
             req.open('GET', '/blog/rss.xml');
             req.responseType = 'document';
@@ -145,12 +148,24 @@
             get('dismiss').focus();
     }
     function closeThen(fn) { dialog.close(); fn(); }
+    function retry(fn) { row(node(shelf, 'div', '', 'pair'), '重试', fn); }
+    function articles() {
+        openView('posts', '个人博客');
+        if (!posts.length)
+            void readJournal();
+        render();
+    }
     const actions = [
         { key: 'star', name: '我的收藏', fn: () => closeThen(() => get('shortcuts').click()), tags: '书签 备份 导入 导出' },
-        { key: 'book', name: '全部文章', fn: () => { openView('posts', '个人博客'); render(); }, tags: '博客 归档' },
+        { key: 'book', name: '全部文章', fn: articles, tags: '博客 归档' },
         { key: 'heart', name: '哪吒探针', fn: probe.href, tags: '服务器 状态 监控 nezha' },
-        { key: 'frog', name: '和奶蛙打招呼', fn: () => closeThen(() => window.dispatchEvent(new Event('naiwa:pet'))), tags: '对话 奶娃' }
+        { key: 'frog', name: '和奶蛙打招呼', fn: () => closeThen(() => window.dispatchEvent(new Event('naiwa:pet'))), tags: '对话 奶蛙' }
     ];
+    for (const [id, tags] of [['honey-direct', '蜜罐 安全 SSH honeypot'], ['oci-direct', '甲骨文 云主机 Oracle Cloud A1']]) {
+        const link = get(id);
+        if (link?.href)
+            actions.push({ key: 'lock', name: link.textContent.trim(), fn: link.href, tags: tags + ' Cloudflare Access' });
+    }
     if (stage >= 2) {
         actions.push({ key: 'cup', name: '随机读一篇', fn: randomPost, tags: '咖啡 博客' }, { key: 'art', name: '维港壁纸', fn: wallpapers, tags: '下载 手机 电脑' }, { key: 'sky', name: '天气与节日', fn: settings, tags: '香港 天文台 生日 日出 日落' });
         window.addEventListener('naiwa:coffee', randomPost);
@@ -201,8 +216,11 @@
                 node(entry, 'time', view === 'home' ? p.date.slice(5) : p.date).dateTime = p.date;
             }
         }
-        else if (!shelf.children.length || view === 'posts')
+        else if (!shelf.children.length || view === 'posts') {
             node(shelf, 'p', loading ? '正在读取文章…' : posts.length ? '没有找到匹配的内容。' : '暂时无法读取文章列表。');
+            if (view === 'posts' && !loading)
+                retry(articles);
+        }
     }
     function settings() {
         openView('weather', '天气与节日');
@@ -288,6 +306,7 @@
     async function network() {
         openView('network', '我的网络');
         const info = node(shelf, 'p', '正在读取这次连接的出口信息…');
+        info.setAttribute('role', 'status');
         try {
             const response = await fetch('/network.json', { headers: { 'X-Naiwa-Network': '1' }, credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(6000) });
             if (!response.ok)
@@ -311,7 +330,10 @@
             node(shelf, 'p', '只显示本次访问使用的协议和出口。使用代理时，显示的是代理出口。归属网络来自本机 IPtoASN 数据库。');
         }
         catch {
+            if (!info.isConnected)
+                return;
             info.textContent = '暂时无法读取出口网络。请稍后重试。';
+            retry(network);
         }
     }
     const fallback = '查看服务器状态';
@@ -348,6 +370,41 @@
         timer = window.setTimeout(update, 60000);
     }
     document.addEventListener('visibilitychange', update);
+    const ownerEntry = get('owner-entry'), ownerLabel = get('owner-label');
+    let ownerCheck = 0;
+    function resetOwner() {
+        ++ownerCheck;
+        ownerEntry.href = '/account/';
+        ownerLabel.textContent = '站长登录';
+    }
+    async function refreshOwner() {
+        resetOwner();
+        const check = ownerCheck;
+        try {
+            if (document.hidden || localStorage.getItem('naiwa.owner.hint') !== '1')
+                return;
+            const response = await fetch('/account/owner/session', {
+                method: 'GET', mode: 'same-origin', credentials: 'same-origin', cache: 'no-store', redirect: 'manual',
+                signal: AbortSignal.timeout(5000)
+            });
+            if (response.status !== 200 || (await response.json())?.role !== 'owner')
+                return;
+            if (check !== ownerCheck || document.hidden || localStorage.getItem('naiwa.owner.hint') !== '1')
+                return;
+            ownerEntry.href = '/account/owner/';
+            ownerLabel.textContent = '站长中心';
+        }
+        catch { }
+    }
+    if (ownerEntry && ownerLabel) {
+        window.addEventListener('pageshow', refreshOwner);
+        window.addEventListener('pagehide', resetOwner);
+        document.addEventListener('visibilitychange', refreshOwner);
+        window.addEventListener('storage', event => {
+            if (event.key === null || (event.key === 'naiwa.owner.hint' && event.newValue !== '1'))
+                resetOwner();
+        });
+    }
     document.addEventListener('keydown', e => {
         if (e.isComposing || e.altKey || e.shiftKey || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k')
             return;

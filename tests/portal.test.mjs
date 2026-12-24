@@ -14,7 +14,7 @@ const ok = (probe = {online:3, total:3, at:Date.now()}) => ({ok:true, json:async
 const offline = () => { throw new TypeError('offline'); };
 
 // A small in-memory surface for the compiled script. No actual requests, storage or browser.
-function page(respond = ok, stage = '3') {
+function page(respond = ok, stage = '3', owner = {}) {
   const calls = [], feed = [], opened = [], saved = [
     {name:'天文台',url:'https://forecast.example/',group:'城市',pinned:true},
     {name:'Coffee House',url:'https://brew.example/',group:'手冲',pinned:false}
@@ -35,6 +35,7 @@ function page(respond = ok, stage = '3') {
     replaceChildren() { this.children = []; }
     setAttribute(name,value) { this[name] = value; }
     contains(target) { return this === target || this.children.some(child=>child.contains(target)); }
+    get isConnected() { return ids.shelf.contains(this); }
     querySelectorAll(tags) {
       return this.children.flatMap(c=>[...(tags.split(',').includes(c.tag) ? [c] : []), ...c.querySelectorAll(tags)]);
     }
@@ -48,10 +49,13 @@ function page(respond = ok, stage = '3') {
     click() { opened.push(this.href); }
   }
   const ids = Object.fromEntries([...html.matchAll(/<(\w+)\b[^>]*\sid="([^"]+)"/g)].map(([,tag,id])=>[id,new Node(tag)]));
+  for (const [,id,href,caption] of html.matchAll(/<a id="((?:honey|oci)-direct)" href="([^"]+)"[^>]*>[\s\S]*?<\/svg>\s*([^<]+)<\/a>/g)) {
+    Object.assign(ids[id], {href, textContent:caption});
+  }
   ids.newest.textContent = '网络笔记、旅行与咖啡';
   const selectors = {'link[rel="canonical"]':{href:canonical},'a.probe':{href:probeUrl},'.quick':{},kbd:{}};
   const document = Object.assign(new EventTarget(), {
-    documentElement:{dataset:{stage}}, hidden:false,
+    documentElement:{dataset:{stage}}, body:new Node('body'), hidden:false,
     getElementById:id=>ids[id],
     querySelector:selector=>selector === 'dialog[open]' && ids.compass.open ? ids.compass : selectors[selector],
     createElement:tag=>tag === 'a' ? new Anchor() : new Node(tag),
@@ -77,9 +81,11 @@ function page(respond = ok, stage = '3') {
   });
   const env = {window, document, Event, CustomEvent, URL, navigator:{platform:'Desktop'},
     HTMLAnchorElement:Anchor, XMLHttpRequest:Feed, AbortSignal, clearTimeout(){},
+    localStorage:{getItem:key=>owner.getItem?.(key) ?? null},
     naiwaSolarPeriod:()=>({sunrise:390,sunset:1095}),
     fetch:async (path, options)=>{
       calls.push({path,options});
+      if (path==='/account/owner/session') return owner.respond?.();
       return env.respond();
     }, respond
   };
@@ -101,6 +107,95 @@ function page(respond = ok, stage = '3') {
   }
   return {ids,document,window,calls,feed,opened,saved,key,search,update,probe:ids['probe-summary']};
 }
+
+test('owner entry defaults to sign-in without contacting the account server for visitors', async () => {
+  assert.match(html, /<footer>[\s\S]*?<a id="owner-entry" href="\/account\/">.*<span id="owner-label">站长登录<\/span><\/a>/);
+  assert.doesNotMatch(html, /站长中心|访客注册/);
+  for (const getItem of [()=>null,()=>'',()=>true,()=>0,()=>'yes',offline]) {
+    const p=page(ok,'4',{getItem});
+    p.window.dispatchEvent(new Event('pageshow'));
+    await p.update(ok);
+    assert.equal(p.ids['owner-entry'].href,'/account/');
+    assert.equal(p.ids['owner-label'].textContent,'站长登录');
+    assert.deepEqual(p.calls.map(c=>c.path),['/harbour.json','/harbour.json']);
+  }
+});
+
+test('only an uncached same-origin session response can switch the owner link', async () => {
+  const success=()=>Response.json({role:'owner'});
+  const owner={getItem:key=>key==='naiwa.owner.hint'?'1':null,respond:success};
+  const p=page(ok,'4',owner);
+  const link=p.ids['owner-entry'], label=p.ids['owner-label'];
+  assert.deepEqual(p.calls.map(c=>c.path),['/harbour.json']);
+  for (const reply of [offline,()=>new Response('{'),()=>Response.json(null),
+    ()=>Response.json({role:'guest'}),()=>Response.json({role:'owner'},{status:201}),
+    ()=>Response.json({role:'owner'},{status:403}),()=>Response.redirect(canonical)]) {
+    owner.respond=success;
+    p.window.dispatchEvent(new Event('pageshow'));
+    await setImmediate();
+    assert.equal(link.href,'/account/owner/');
+    assert.equal(label.textContent,'站长中心');
+    owner.respond=reply;
+    await p.update(ok);
+    assert.equal(link.href,'/account/');
+    assert.equal(label.textContent,'站长登录');
+  }
+  for (const {path,options} of p.calls.filter(c=>c.path!=='/harbour.json')) {
+    assert.equal(path,'/account/owner/session');
+    assert.equal(options.method,'GET');
+    assert.equal(options.mode,'same-origin');
+    assert.equal(options.credentials,'same-origin');
+    assert.equal(options.cache,'no-store');
+    assert.equal(options.redirect,'manual');
+  }
+});
+
+test('hidden pages, logout and stale owner replies cannot retain a prior session', async () => {
+  let finish;
+  const success=()=>Response.json({role:'owner'});
+  const owner={getItem:()=>'1',respond:()=>new Promise(resolve=>{finish=resolve;})};
+  const p=page(ok,'4',owner);
+  const label=p.ids['owner-label'];
+  p.window.dispatchEvent(new Event('pageshow'));
+  owner.respond=()=>Response.json({role:'guest'});
+  await p.update(ok);
+  finish(success());
+  await setImmediate();
+  assert.equal(label.textContent,'站长登录');
+  owner.respond=success;
+  await p.update(ok);
+  assert.equal(label.textContent,'站长中心');
+  const count=p.calls.length;
+  p.document.hidden=true;
+  await p.update(ok);
+  assert.equal(p.calls.length,count);
+  assert.equal(label.textContent,'站长登录');
+  p.document.hidden=false;
+  await p.update(ok);
+  assert.equal(label.textContent,'站长中心');
+  p.window.dispatchEvent(new Event('pagehide'));
+  assert.equal(label.textContent,'站长登录');
+  p.window.dispatchEvent(new Event('pageshow'));
+  await setImmediate();
+  assert.equal(label.textContent,'站长中心');
+  owner.getItem=()=>null;
+  p.window.dispatchEvent(Object.assign(new Event('storage'),{key:'naiwa.owner.hint',newValue:null}));
+  assert.equal(label.textContent,'站长登录');
+});
+
+test('dashboard search reuses the safe direct links without contacting either dashboard', () => {
+  const p = page();
+  p.ids.explore.click();
+  const honey = 'https://honey.example.org/', oci = 'https://oci.example.org/';
+  assert.deepEqual(p.search('蜜罐'), [honey]);
+  assert.deepEqual(p.search('HONEY'), [honey]);
+  assert.deepEqual(p.search('oci'), [oci]);
+  assert.deepEqual(p.search('甲骨文'), [oci]);
+  assert.deepEqual(p.search('看板'), [honey,oci]);
+  assert.ok(p.ids.shelf.querySelectorAll('a').every(a=>a.target==='_blank' && a.rel==='noopener noreferrer'));
+  assert.deepEqual(p.calls.map(c=>c.path), ['/harbour.json']);
+  assert.deepEqual(p.opened, []);
+});
 
 test('direct links open the correct map, harbour settings and network panel', () => {
   const p = page(ok,'4'), opened = [];
@@ -202,6 +297,44 @@ test('offline leaves navigation, bookmarks and defaults intact and retries the R
   p.feed[1].finish([rssItem('已恢复','/blog/again/')]);
   assert.equal(p.ids.newest.textContent,'最新 · 已恢复');
   assert.deepEqual(p.search('恢复'),['/blog/again/']);
+});
+
+test('notices move into the open dialog, where a modal cannot cover or silence them', () => {
+  const p = page(), toast = p.ids.toast;
+  p.feed[0].finish(null,0);
+  p.window.dispatchEvent(new Event('naiwa:coffee'));
+  assert.ok(p.document.body.contains(toast));
+  p.feed[1].finish(null,0);
+  p.ids.explore.click();
+  p.ids.shelf.querySelectorAll('button').find(b=>b.textContent==='随机读一篇').click();
+  assert.ok(p.ids.compass.contains(toast));
+  assert.equal(toast.textContent,'暂时读不到订阅，正在重试。');
+});
+
+test('a failed article list and a failed network report can be retried in place', async () => {
+  const p = page(offline,'4');
+  const button = name=>p.ids.shelf.querySelectorAll('button').find(b=>b.textContent===name);
+  p.feed[0].finish(null,0);
+  p.ids.explore.click();
+  button('全部文章').click();
+  assert.equal(p.feed.length,2);
+  assert.match(p.ids.shelf.textContent,/正在读取文章/);
+  assert.equal(button('重试'),undefined);
+  p.feed[1].finish(null,0);
+  assert.match(p.ids.shelf.textContent,/暂时无法读取文章列表/);
+  button('重试').click();
+  p.feed[2].finish([rssItem('已恢复','/blog/again/')]);
+  assert.match(p.ids.shelf.textContent,/全部文章 · 1.*已恢复/);
+  const reports = ()=>p.calls.filter(c=>c.path==='/network.json').length;
+  p.window.dispatchEvent(new Event('naiwa:network'));
+  await setImmediate();
+  assert.match(p.ids.shelf.textContent,/暂时无法读取出口网络/);
+  button('重试').click();
+  assert.equal(reports(),2);
+  // A report that fails after the visitor moved on must not touch the next view.
+  p.ids.explore.click();
+  await setImmediate();
+  assert.equal(button('重试'),undefined);
 });
 
 test('probe degrades to the ordinary link for errors, stale or inconsistent summaries', async () => {

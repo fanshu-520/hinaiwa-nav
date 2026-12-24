@@ -19,14 +19,17 @@
 [data-theme=light] .quick kbd{color:#434985;border-color:#b5c5df}
 [data-theme=light] #explore svg{color:#543e9a}
 .quiet .quick{visibility:hidden;pointer-events:none}
+/* On short screens the links push the cards down, so hold their place until portal.js shows them. */
+@media(max-height:620px){[data-theme] .quick[hidden]{display:grid!important;visibility:hidden}}
 .quick .direct{grid-column:1/-1;display:flex;align-items:center;padding:2px;border-radius:20px;background:#101842a8;backdrop-filter:blur(12px)}
-.direct button{position:relative;display:flex;align-items:center;justify-content:center;gap:.34rem;flex:1 0 auto;min-height:36px;padding:0 .55rem;font-size:.88rem;font-weight:550;line-height:1.2;white-space:nowrap;border-radius:18px;background:transparent}
-.direct button+button::before{content:"";position:absolute;left:0;width:1px;height:1em;background:currentColor;opacity:.24}
+.direct>*{position:relative;display:flex;align-items:center;justify-content:center;gap:.34rem;flex:1 0 auto;min-height:36px;padding:0 .55rem;font-size:.88rem;font-weight:550;line-height:1.2;white-space:nowrap;border-radius:18px;background:transparent}
+.direct>*+*::before{content:"";position:absolute;left:0;width:1px;height:1em;background:currentColor;opacity:.24}
+.quick .boards a{flex:1 1 50%}
 .quick .direct svg{width:1.15em;height:1.15em;color:var(--gold)}
-.direct button:is(:hover,:focus-visible){background:#ffffff24}
-.direct button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.direct>*:is(:hover,:focus-visible){background:#ffffff24}
+.direct>*:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 [data-theme=light] .quick .direct{background:#f8fbffe0}
-[data-theme=light] .direct button:is(:hover,:focus-visible){background:#4858a51a}
+[data-theme=light] .direct>*:is(:hover,:focus-visible){background:#4858a51a}
 @media(max-width:800px),(max-aspect-ratio:1/1){
  .page{--scroll-room:4px;--crop:9.5rem}
  .hello{margin-top:clamp(20px,6.7svh,95px);margin-bottom:0}
@@ -35,7 +38,7 @@
  .quick{margin-top:.95rem;gap:.44rem}
  .quick kbd{display:none}
  .quick>button{font-size:.89rem;padding:0 .9rem;min-height:40px;gap:.42rem}
- .direct button{min-height:32px;font-size:.8rem;padding:0 .38rem;gap:.22rem}
+ .direct>*{min-height:32px;font-size:.8rem;padding:0 .38rem;gap:.22rem}
  .quick svg{width:17px;height:17px}
  .tile{padding:.8rem 1.15rem}
  nav{gap:.58rem;padding-top:1rem}
@@ -47,13 +50,18 @@
  .hello p{font-size:.88rem;margin-top:.22rem}
  .quick{margin-top:.55rem}
  .quick>button{min-height:36px;font-size:.86rem;padding:0 .7rem}
- .direct button{min-height:28px}
+ .direct>*{min-height:28px}
  .tile{padding:.47rem 1rem;--lift:4px}
  .tile .icon{width:36px;height:36px}
  .tile .copy{row-gap:0}
  .copy strong{font-size:1.02rem}
  .tile .copy>span{font-size:.85rem}
  nav{gap:.45rem}
+}
+@media(min-width:650px) and (max-height:540px){
+ .quick:has(.boards){grid-template-columns:1fr auto auto}
+ .quick:has(.boards) .direct{grid-column:1/3}
+ .quick:has(.boards) .boards{grid-column:3/4}
 }
 @media(max-width:315px){.quick .direct svg{display:none}}
 @media(max-width:500px) and (min-height:711px) and (max-height:805px){
@@ -75,12 +83,14 @@ html:has(dialog[open]){overflow:hidden}
 }
 [data-theme=light] :is(#compass,#toast){--surface:#f9fbff;--ink:#182958;--hint:#4a5980;--line:#2843832e;--hover:#2843830e;--accent:#5b4096}
 #compass{width:min(35rem,calc(100vw - 1.5rem));padding:0;border-radius:1.35rem;max-height:90dvh;overscroll-behavior:contain}
+/* Keep the search field still while the result list grows and shrinks below it. */
+#compass:has(#needle:not([hidden])){margin-top:5dvh}
 #compass::backdrop{background:#080f35a8;backdrop-filter:blur(7px)}
 #compass .shell{padding:clamp(.94rem,4.5vw,1.55rem);display:flex;flex-direction:column;max-height:89dvh}
 #compass .bar{display:flex;align-items:center;gap:12px;margin-bottom:.9rem}
 #compass h2{font-size:1.25rem;line-height:1.35;margin:0;flex:1}
-#dismiss,#previous{color:var(--hint);font-size:.94rem;background:var(--hover);padding:.48rem .78rem;border-radius:16px}
-#dismiss{font-size:1.45rem;line-height:1;width:36px;height:36px;padding:0;border-radius:50%}
+#dismiss,#previous{color:var(--hint);font-size:.94rem;background:var(--hover);min-height:44px;padding:0 .78rem;border-radius:16px}
+#dismiss{font-size:1.45rem;line-height:1;width:44px;padding:0;border-radius:50%}
 #compass input{font:inherit;background:var(--hover);border:1px solid var(--line);color:inherit;min-width:0;padding:.72rem .9rem;border-radius:.84rem}
 #needle{width:100%;flex:none}
 #compass input::placeholder{color:var(--hint)}
@@ -98,7 +108,7 @@ html:has(dialog[open]){overflow:hidden}
 #shelf .post{border-bottom:1px solid var(--line);border-radius:0}
 #shelf .post:last-child{border-bottom:0}
 #shelf .post time{flex:none;color:var(--hint);font-size:.83rem;font-variant-numeric:tabular-nums}
-#shelf .preview{width:100%;border-radius:.95rem;display:block;margin:.6rem 0}
+#shelf .preview{width:100%;aspect-ratio:1672/941;background:var(--hover);border-radius:.95rem;display:block;margin:.6rem 0}
 #shelf .pair{display:flex;align-items:center;gap:.6rem;margin:.8rem 0}
 #shelf .pair input{width:7rem}
 #shelf .pair button{width:auto;justify-content:center;background:var(--hover)}
@@ -106,4 +116,27 @@ html:has(dialog[open]){overflow:hidden}
 #toast{position:fixed;z-index:4;bottom:2.2rem;left:50%;transform:translateX(-50%);padding:.75rem 1.15rem;width:max-content;max-width:88vw;border-radius:1.35rem}
 @media(max-width:420px){#shelf .group>*{font-size:.915rem;padding:.73rem .45rem;gap:.42rem}#shelf svg{width:18px;height:18px}}
 @media(max-width:335px){#shelf .group{grid-template-columns:1fr}}
-@media(max-height:600px) and (max-width:365px){.hello{margin-top:10px}.quick{margin-top:.32rem}}
+@media(max-height:600px) and (max-width:365px){.hello{margin-top:10px}}
+/* Phones: five small tabs share one row and the painting sits lower, so nothing covers the frog's face. */
+@media(max-width:500px){
+ [data-theme] .page{--crop:min(6rem,100svh - 330px - 45vw)}
+ .hello:has(.boards){align-self:stretch;margin-right:var(--gutter)}
+ .quick:has(.boards){grid-template-columns:8fr 5fr;width:auto}
+ .quick:has(.boards) .direct{grid-column:auto;border-radius:18px}
+ .quick:has(.boards) .direct>*{flex:1 1 auto;flex-direction:column;gap:.15rem;min-height:44px;padding:0;font-size:.75rem;text-align:center;white-space:normal;border-radius:16px}
+ .quick:has(.boards) .direct svg{width:17px;height:17px}
+}
+@media(max-width:500px) and (min-height:711px){
+ [data-theme] .page{--crop:clamp(6.25rem,70svh - 500px,9.5rem)}
+ [data-theme] #view{background-position-x:91%}
+}
+/* Two badges hang under the header here. Keep the full-width buttons clear of them. */
+@media(max-width:500px) and (max-height:540px) and (orientation:landscape){.quick{margin-top:2.4rem}}
+
+/* Leave room for a second row of links, including the owner's sign-in. */
+@media(max-width:560px){
+ .page:has(#owner-entry){--footer-extra:95px}
+ .page:has(#owner-entry):has(.naiwa-mail){--footer-extra:145px}
+ .site-links:has(#owner-entry){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,400px);column-gap:0}
+ .site-links:has(#owner-entry) a{justify-content:center}
+}

@@ -30,6 +30,14 @@
 
 以上 JSON 接口的前端请求均省略 Cookie，并禁用浏览器缓存。[harbour.py](deploy/harbour.py) 和 [weather_server.py](deploy/weather_server.py) 不写访问日志。反向代理、CDN 和独立统计服务的日志与留存由各自的部署配置决定，发布前请逐项检查。
 
+## 站长登录
+
+页脚入口默认指向 `/account/`。仅当同源认证服务已在本机留下 `naiwa.owner.hint` 且值为 `1` 时，导航页才在显示或恢复可见时携带同源 Cookie 请求 `GET /account/owner/session`。只有状态为 200 且 JSON 中的 `role` 为 `owner`，才会改为指向 `/account/owner/`。页面不跟随会话接口的重定向，不保存身份资料，离线缓存跳过全部认证路径。
+
+Cloudflare Access 应保护 `/account/owner` 及其子路径，策略同时要求站长邮箱和奶蛙 OIDC 登录。两个看板各自应用相同的身份要求，均不得按 IP、网段或 ASN 免登录。
+
+提示值只用来减少请求。认证服务须在服务端独立校验每次访问权限，禁止缓存私人响应，并在退出时移除提示值。请勿在本地存储中写入令牌、登录凭据或个人资料。
+
 ## 代理与服务
 
 1. 在仓库外设置实际域名、源站及套接字权限。只让受控的 HTTPS 入口访问回环监听器。若采用 [Cloudflare 请求头](https://developers.cloudflare.com/fundamentals/reference/http-headers/)，确保入口覆盖客户端自带的 `CF-Connecting-IP` 和 `CF-IPCountry`，且无法绕过该入口直连。无法验证来源时请关闭依赖这些头的路由。
